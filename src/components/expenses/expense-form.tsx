@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useGroupContext } from "@/contexts/group-context";
 import { useSplitInputs } from "@/hooks/use-split-inputs";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
@@ -74,6 +75,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       amount: initialExpense?.amount ?? "",
       currency,
       splitMode: (initialExpense?.splitMode as SplitMode) ?? "LOCK",
+      excludeFromBalances: initialExpense?.excludeFromBalances ?? false,
       payerId: initialExpense?.payerId ?? defaultPayerId,
       date: initialExpense?.date
         ? new Date(initialExpense.date).toISOString().slice(0, 10)
@@ -201,6 +203,21 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
           splitError={splitError}
           currency={currency}
           hasAmount={!!watchAmount}
+        />
+        <FormField
+          control={form.control}
+          name="excludeFromBalances"
+          render={({ field }) => (
+            <FormItem className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <div className="space-y-0.5">
+                <FormLabel>{t("excludeFromBalances")}</FormLabel>
+                <p className="text-xs text-muted-foreground">{t("excludeFromBalancesHint")}</p>
+              </div>
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+            </FormItem>
+          )}
         />
         <Button type="submit" disabled={form.formState.isSubmitting} className="w-full">
           {form.formState.isSubmitting

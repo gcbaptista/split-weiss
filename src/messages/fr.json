@@ -159,7 +159,10 @@
     "saveChanges": "Enregistrer les modifications",
     "expenseUpdated": "Dépense mise à jour !",
     "expenseAdded": "Dépense ajoutée !",
-    "foreignCurrencyWarning": "Devise différente de celle du groupe — vérifie que la date est correcte, car les taux de change en dépendent."
+    "foreignCurrencyWarning": "Devise différente de celle du groupe — vérifie que la date est correcte, car les taux de change en dépendent.",
+    "excludeFromBalances": "Ne pas partager",
+    "excludeFromBalancesHint": "Apparaît dans la liste, mais n'affecte pas les soldes.",
+    "notSplit": "Non partagée"
   },
   "balances": {
     "tabLabel": "Soldes",

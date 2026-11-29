@@ -159,7 +159,10 @@
     "saveChanges": "Save changes",
     "expenseUpdated": "Expense updated!",
     "expenseAdded": "Expense added!",
-    "foreignCurrencyWarning": "Different currency than the group — make sure the date is accurate, as exchange rates are based on it."
+    "foreignCurrencyWarning": "Different currency than the group — make sure the date is accurate, as exchange rates are based on it.",
+    "excludeFromBalances": "Don't split",
+    "excludeFromBalancesHint": "Shown in the list, but doesn't affect balances.",
+    "notSplit": "Not split"
   },
   "balances": {
     "tabLabel": "Balances",
