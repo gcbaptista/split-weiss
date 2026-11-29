@@ -86,6 +86,7 @@ export function ExpenseItem({
         <p className="text-xs text-muted-foreground">
           {t("paid", { name: e.payerId === currentMemberId ? tc("you") : e.payer.name })} ·{" "}
           {formattedDate}
+          {e.excludeFromBalances && ` · ${t("notSplit")}`}
         </p>
 
         <div className="flex items-center justify-between gap-2">

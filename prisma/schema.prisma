@@ -50,6 +50,7 @@ model Expense {
   amount    Decimal        @db.Decimal(12, 2)
   currency  String
   splitMode SplitMode
+  excludeFromBalances Boolean @default(false)
   date      DateTime
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
