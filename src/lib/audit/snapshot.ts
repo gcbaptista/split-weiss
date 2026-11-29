@@ -5,6 +5,7 @@ interface ExpenseInput {
   amount: { toString(): string };
   currency: string;
   splitMode: string;
+  excludeFromBalances: boolean;
   date: Date;
   payerId: string;
   payer: { name: string };
@@ -38,6 +39,7 @@ export function buildStateSnapshot(
     amount: expense.amount.toString(),
     currency: expense.currency,
     splitMode: expense.splitMode as ExpenseStateSnapshot["splitMode"],
+    excludeFromBalances: expense.excludeFromBalances,
     date: expense.date.toISOString(),
     payerId: expense.payerId,
     payerName: expense.payer.name,
@@ -70,6 +72,11 @@ export function buildDelta(
     delta.currency = { from: before.currency, to: after.currency };
   if (before.splitMode !== after.splitMode)
     delta.splitMode = { from: before.splitMode, to: after.splitMode };
+  if (before.excludeFromBalances !== after.excludeFromBalances)
+    delta.excludeFromBalances = {
+      from: before.excludeFromBalances,
+      to: after.excludeFromBalances,
+    };
   if (before.date.toISOString() !== after.date.toISOString())
     delta.date = { from: before.date.toISOString(), to: after.date.toISOString() };
   if (before.payerId !== after.payerId) {

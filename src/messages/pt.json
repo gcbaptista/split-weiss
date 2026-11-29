@@ -159,7 +159,10 @@
     "saveChanges": "Guardar alterações",
     "expenseUpdated": "Despesa atualizada!",
     "expenseAdded": "Despesa adicionada!",
-    "foreignCurrencyWarning": "Moeda diferente do grupo — confirma que a data está correta, pois as taxas de câmbio são baseadas nela."
+    "foreignCurrencyWarning": "Moeda diferente do grupo — confirma que a data está correta, pois as taxas de câmbio são baseadas nela.",
+    "excludeFromBalances": "Não dividir",
+    "excludeFromBalancesHint": "Fica na lista, mas não afeta os saldos.",
+    "notSplit": "Não dividida"
   },
   "balances": {
     "tabLabel": "Saldos",

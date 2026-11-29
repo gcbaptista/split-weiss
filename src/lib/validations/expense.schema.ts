@@ -13,6 +13,7 @@ export const createExpenseSchema = z.object({
   amount: z.string().refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0, "Must be positive"),
   currency: z.string().length(3),
   splitMode: z.enum(["PERCENTAGE", "LOCK"]),
+  excludeFromBalances: z.boolean(),
   payerId: z.string(),
   date: z.string().min(1, "Date is required"),
   splits: z.array(splitEntrySchema),

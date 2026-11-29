@@ -119,7 +119,7 @@ export async function getGroupExpensesForCalculation(groupId: string) {
   }
 
   return db.expense.findMany({
-    where: { groupId },
+    where: { groupId, excludeFromBalances: false },
     select: {
       payerId: true,
       currency: true,
@@ -144,7 +144,7 @@ export async function getGroupExpensesForBreakdown(
   }
 
   const expenses = await db.expense.findMany({
-    where: { groupId },
+    where: { groupId, excludeFromBalances: false },
     select: {
       id: true,
       title: true,
@@ -366,6 +366,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
             amount: state.amount,
             currency: state.currency,
             splitMode: state.splitMode as "PERCENTAGE" | "LOCK",
+            excludeFromBalances: state.excludeFromBalances ?? false,
             date: new Date(state.date),
             splits: {
               create: state.splits.map((s) => ({
@@ -418,6 +419,8 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
       if (delta.amount) updateData.amount = delta.amount.from;
       if (delta.currency) updateData.currency = delta.currency.from;
       if (delta.splitMode) updateData.splitMode = delta.splitMode.from;
+      if (delta.excludeFromBalances)
+        updateData.excludeFromBalances = delta.excludeFromBalances.from;
       if (delta.date) updateData.date = new Date(delta.date.from);
       if (delta.payerId) {
         updateData.payerId = delta.payerId.from;

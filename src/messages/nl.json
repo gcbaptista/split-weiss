@@ -159,7 +159,10 @@
     "saveChanges": "Wijzigingen opslaan",
     "expenseUpdated": "Uitgave bijgewerkt!",
     "expenseAdded": "Uitgave toegevoegd!",
-    "foreignCurrencyWarning": "Andere valuta dan de groep — zorg dat de datum klopt, want de wisselkoersen zijn daarop gebaseerd."
+    "foreignCurrencyWarning": "Andere valuta dan de groep — zorg dat de datum klopt, want de wisselkoersen zijn daarop gebaseerd.",
+    "excludeFromBalances": "Niet verdelen",
+    "excludeFromBalancesHint": "Staat in de lijst, maar heeft geen invloed op de saldo's.",
+    "notSplit": "Niet verdeeld"
   },
   "balances": {
     "tabLabel": "Saldi",

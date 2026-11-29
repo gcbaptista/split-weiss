@@ -159,7 +159,10 @@
     "saveChanges": "Zapisz zmiany",
     "expenseUpdated": "Wydatek zaktualizowany!",
     "expenseAdded": "Wydatek dodany!",
-    "foreignCurrencyWarning": "Inna waluta niż grupa — upewnij się, że data jest prawidłowa, ponieważ kursy wymiany są na niej oparte."
+    "foreignCurrencyWarning": "Inna waluta niż grupa — upewnij się, że data jest prawidłowa, ponieważ kursy wymiany są na niej oparte.",
+    "excludeFromBalances": "Nie dziel",
+    "excludeFromBalancesHint": "Widoczny na liście, ale nie wpływa na salda.",
+    "notSplit": "Niepodzielony"
   },
   "balances": {
     "tabLabel": "Salda",
