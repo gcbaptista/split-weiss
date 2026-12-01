@@ -7,7 +7,7 @@ import {
   cleanupDeviceAccessIfDue,
   generateDeviceToken,
   registerDeviceAccess,
-  verifyDeviceAccess,
+  touchDeviceAccessIfDue,
 } from "@/lib/device-token";
 import { getDeviceTokenFromCookies, setDeviceTokenCookie } from "@/lib/device-token-server";
 import { verifyPassword } from "@/lib/password";
@@ -23,40 +23,45 @@ export type GroupRequestAccess =
 
 type GroupAccessStatus = "not-found" | "locked" | "needs-identity" | "authorized";
 
-/** Get the current member ID for this device+group, or null */
-export const getCurrentMemberId = cache(async (groupId: string): Promise<string | null> => {
+/**
+ * This device's DeviceAccess row for the group, or null. Cached per request so
+ * the access check, the password check and getCurrentMemberId() all share one
+ * round-trip.
+ */
+const getDeviceAccess = cache(async (groupId: string) => {
   const deviceToken = await getDeviceTokenFromCookies();
   if (!deviceToken) return null;
-  const access = await db.deviceAccess.findUnique({
+  return db.deviceAccess.findUnique({
     where: { groupId_deviceToken: { groupId, deviceToken } },
-    select: { memberId: true },
+    select: { id: true, memberId: true, lastUsedAt: true },
   });
+});
+
+/** Get the current member ID for this device+group, or null */
+export const getCurrentMemberId = cache(async (groupId: string): Promise<string | null> => {
+  const access = await getDeviceAccess(groupId);
   return access?.memberId ?? null;
 });
 
 const getGroupAccessStatus = cache(async (groupId: string): Promise<GroupAccessStatus> => {
-  // Run the group lookup and the device→member lookup in parallel. The member
-  // lookup is cached per request, so actions that later call
-  // getCurrentMemberId() don't pay for a second round-trip.
-  const [group, memberId, deviceToken] = await Promise.all([
+  const [group, access] = await Promise.all([
     db.group.findUnique({
       where: { id: groupId },
       select: { id: true, passwordHash: true },
     }),
-    getCurrentMemberId(groupId),
-    getDeviceTokenFromCookies(),
+    getDeviceAccess(groupId),
   ]);
 
   if (!group) return "not-found";
 
-  // If password-protected, verify device has access
+  // If password-protected, the device must have been granted access
   if (group.passwordHash) {
-    if (!deviceToken) return "locked";
-    if (!(await verifyDeviceAccess(groupId, deviceToken))) return "locked";
+    if (!access) return "locked";
+    touchDeviceAccessIfDue(access);
   }
 
   // Check if device has identified as a member
-  if (memberId) return "authorized";
+  if (access?.memberId) return "authorized";
 
   return "needs-identity";
 });
@@ -67,25 +72,27 @@ export const canAccessGroup = cache(async (groupId: string): Promise<boolean> =>
 });
 
 export const getGroupRequestAccess = cache(async (groupId: string): Promise<GroupRequestAccess> => {
-  const status = await getGroupAccessStatus(groupId);
+  // Fetch the full group in parallel with the access check instead of after it.
+  const [status, group] = await Promise.all([
+    getGroupAccessStatus(groupId),
+    db.group.findUnique({
+      where: { id: groupId },
+      select: {
+        id: true,
+        name: true,
+        emoji: true,
+        currency: true,
+        passwordHash: true,
+        members: {
+          select: memberSelect,
+          orderBy: { joinedAt: "asc" },
+        },
+      },
+    }),
+  ]);
 
   if (status === "not-found") return { status };
   if (status === "locked") return { status };
-
-  const group = await db.group.findUnique({
-    where: { id: groupId },
-    select: {
-      id: true,
-      name: true,
-      emoji: true,
-      currency: true,
-      passwordHash: true,
-      members: {
-        select: memberSelect,
-        orderBy: { joinedAt: "asc" },
-      },
-    },
-  });
 
   if (!group) return { status: "not-found" };
 

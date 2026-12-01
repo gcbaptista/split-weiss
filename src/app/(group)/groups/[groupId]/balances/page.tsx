@@ -97,6 +97,25 @@ export default async function BalancesPage({ params }: PageProps) {
   }));
   const hasStaleRates = staleDates.length > 0;
 
+  // Only ship the rates the client actually needs: the currencies this group
+  // uses, for the dates it has, instead of ~30 currencies for every date.
+  const usedCurrencies = new Set([
+    groupCurrency,
+    ...expenses.map((e) => e.currency),
+    ...settlements.map((s) => s.currency),
+  ]);
+  const ratesForClient = Object.fromEntries(
+    [...ratesByDate].map(([date, r]) => [
+      date,
+      {
+        ...r,
+        rates: Object.fromEntries(
+          Object.entries(r.rates).filter(([currency]) => usedCurrencies.has(currency))
+        ),
+      },
+    ])
+  );
+
   return (
     <div className="space-y-6">
       {hasStaleRates && (
@@ -112,7 +131,7 @@ export default async function BalancesPage({ params }: PageProps) {
         settlements={settlements}
         memberSpend={memberSpend}
         grandTotal={grandTotal.toString()}
-        ratesByDate={Object.fromEntries(ratesByDate)}
+        ratesByDate={ratesForClient}
       />
     </div>
   );
