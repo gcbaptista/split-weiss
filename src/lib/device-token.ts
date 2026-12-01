@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { after } from "next/server";
 
 import { db } from "@/lib/db";
 
@@ -45,32 +46,17 @@ export async function registerDeviceAccess(groupId: string, deviceToken: string)
   });
 }
 
-export async function verifyDeviceAccess(groupId: string, deviceToken: string): Promise<boolean> {
-  const access = await db.deviceAccess.findUnique({
-    where: {
-      groupId_deviceToken: {
-        groupId,
-        deviceToken,
-      },
-    },
-    select: {
-      id: true,
-      lastUsedAt: true,
-    },
+/**
+ * Bump lastUsedAt at most once per ACCESS_TOUCH_INTERVAL_MS. Runs after the
+ * response is sent so it never adds latency to the request.
+ */
+export function touchDeviceAccessIfDue(access: { id: string; lastUsedAt: Date }): void {
+  if (Date.now() - access.lastUsedAt.getTime() < ACCESS_TOUCH_INTERVAL_MS) return;
+  after(async () => {
+    await db.deviceAccess
+      .update({ where: { id: access.id }, data: { lastUsedAt: new Date() } })
+      .catch((err) => console.error("DeviceAccess touch failed", err));
   });
-
-  if (access) {
-    if (Date.now() - access.lastUsedAt.getTime() >= ACCESS_TOUCH_INTERVAL_MS) {
-      await db.deviceAccess.update({
-        where: { id: access.id },
-        data: { lastUsedAt: new Date() },
-      });
-    }
-
-    return true;
-  }
-
-  return false;
 }
 
 /**

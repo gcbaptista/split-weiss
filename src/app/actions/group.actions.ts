@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { db } from "@/lib/db";
@@ -117,24 +118,27 @@ export async function updateGroup(
       },
     });
 
-    // If currency changed, pre-fetch exchange rates in the background
-    // so pages load fast on the next visit
+    // If currency changed, pre-fetch exchange rates after the response is sent
+    // so pages load fast on the next visit. after() keeps the serverless
+    // function alive until this finishes; a bare floating promise may be killed.
     if (old?.currency && group.currency !== old.currency) {
-      void (async () => {
+      const newCurrency = group.currency;
+      after(async () => {
         try {
           const expenses = await db.expense.findMany({
             where: { groupId },
             select: { date: true },
+            distinct: ["date"],
           });
           const dates = [
             ...new Set(expenses.map((e) => e.date.toISOString().slice(0, 10))),
             "latest",
           ];
-          await fetchRatesMap(group.currency, dates);
+          await fetchRatesMap(newCurrency, dates);
         } catch {
           // Best-effort — pages will fetch on demand if this fails
         }
-      })();
+      });
     }
 
     revalidatePath(`/groups/${groupId}`);
@@ -208,18 +212,24 @@ export async function updateGroupPassword(
     const { password } = parsed.data;
     const passwordHash = password ? await hashPassword(password) : null;
 
+    const actorId = await getCurrentMemberId(groupId);
+
     await db.group.update({
       where: { id: groupId },
       data: { passwordHash },
     });
 
-    await db.deviceAccess.deleteMany({ where: { groupId } });
-
+    // Setting or changing the password signs out every other device. Removing
+    // it leaves everyone's access and identity alone, and this device always
+    // keeps who it is.
     if (passwordHash) {
-      await trustCurrentDeviceForGroup(groupId);
+      const deviceToken = await ensureDeviceToken();
+      await db.deviceAccess.deleteMany({
+        where: { groupId, deviceToken: { not: deviceToken } },
+      });
+      await trustCurrentDeviceForGroup(groupId); // upsert keeps this device's memberId
     }
 
-    const actorId = await getCurrentMemberId(groupId);
     await db.groupAuditLog.create({
       data: {
         groupId,
