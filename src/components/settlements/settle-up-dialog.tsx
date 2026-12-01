@@ -1,6 +1,5 @@
 "use client";
 import Decimal from "decimal.js";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -38,7 +37,6 @@ export function SettleUpDialog({
   onSettled,
 }: SettleUpDialogProps) {
   const t = useTranslations("settlements");
-  const router = useRouter();
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -62,11 +60,11 @@ export function SettleUpDialog({
     toast.success(t("settlementRecorded"));
     setNote("");
     onOpenChange(false);
-    // Hide this pair's "Settle up" button immediately — router.refresh() is
-    // async and the stale server-computed debt list would otherwise still
-    // show it as outstanding, inviting a second (duplicate) settlement.
+    // Hide this pair's "Settle up" button immediately, in case the refreshed
+    // server-computed debt list hasn't been applied yet — otherwise it would
+    // still show as outstanding, inviting a second (duplicate) settlement.
+    // (The fresh page comes back with the action response via revalidatePath.)
     onSettled?.();
-    router.refresh();
   }
 
   if (!debt) return null;
