@@ -1,6 +1,5 @@
 "use client";
 import { Undo2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -150,7 +149,6 @@ function ExpenseAuditLogContent({ expenseId }: { expenseId: string }) {
   const [logs, setLogs] = useState<ExpenseAuditLogEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reverting, setReverting] = useState<string | null>(null);
-  const router = useRouter();
 
   const actionLabels: Record<string, string> = {
     CREATED: ta("created"),
@@ -187,7 +185,6 @@ function ExpenseAuditLogContent({ expenseId }: { expenseId: string }) {
       return;
     }
     toast.success(tc("reverted"));
-    router.refresh();
     loadLogs();
   }
 

@@ -1,6 +1,5 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -52,7 +51,6 @@ function setLastCurrency(memberId: string, currency: string): void {
 export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFormProps) {
   const { groupId, members, groupCurrency, defaultPayerId } = useGroupContext();
   const t = useTranslations("expenses");
-  const router = useRouter();
   const [currency, setCurrency] = useState(() => {
     if (initialExpense?.currency) return initialExpense.currency;
     const last = getLastCurrency(defaultPayerId);
@@ -112,7 +110,6 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
     setLastCurrency(data.payerId, currency);
     toast.success(expenseId ? t("expenseUpdated") : t("expenseAdded"));
     onSuccess?.();
-    router.refresh();
   }
 
   return (
