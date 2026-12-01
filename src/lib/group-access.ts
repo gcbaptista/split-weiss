@@ -23,39 +23,6 @@ export type GroupRequestAccess =
 
 type GroupAccessStatus = "not-found" | "locked" | "needs-identity" | "authorized";
 
-const getGroupAccessStatus = cache(async (groupId: string): Promise<GroupAccessStatus> => {
-  const group = await db.group.findUnique({
-    where: { id: groupId },
-    select: { id: true, passwordHash: true },
-  });
-
-  if (!group) return "not-found";
-
-  const deviceToken = await getDeviceTokenFromCookies();
-
-  // If password-protected, verify device has access
-  if (group.passwordHash) {
-    if (!deviceToken) return "locked";
-    if (!(await verifyDeviceAccess(groupId, deviceToken))) return "locked";
-  }
-
-  // Check if device has identified as a member
-  if (deviceToken) {
-    const access = await db.deviceAccess.findUnique({
-      where: { groupId_deviceToken: { groupId, deviceToken } },
-      select: { memberId: true },
-    });
-    if (access?.memberId) return "authorized";
-  }
-
-  return "needs-identity";
-});
-
-export const canAccessGroup = cache(async (groupId: string): Promise<boolean> => {
-  const status = await getGroupAccessStatus(groupId);
-  return status === "authorized" || status === "needs-identity";
-});
-
 /** Get the current member ID for this device+group, or null */
 export const getCurrentMemberId = cache(async (groupId: string): Promise<string | null> => {
   const deviceToken = await getDeviceTokenFromCookies();
@@ -65,6 +32,38 @@ export const getCurrentMemberId = cache(async (groupId: string): Promise<string 
     select: { memberId: true },
   });
   return access?.memberId ?? null;
+});
+
+const getGroupAccessStatus = cache(async (groupId: string): Promise<GroupAccessStatus> => {
+  // Run the group lookup and the device→member lookup in parallel. The member
+  // lookup is cached per request, so actions that later call
+  // getCurrentMemberId() don't pay for a second round-trip.
+  const [group, memberId, deviceToken] = await Promise.all([
+    db.group.findUnique({
+      where: { id: groupId },
+      select: { id: true, passwordHash: true },
+    }),
+    getCurrentMemberId(groupId),
+    getDeviceTokenFromCookies(),
+  ]);
+
+  if (!group) return "not-found";
+
+  // If password-protected, verify device has access
+  if (group.passwordHash) {
+    if (!deviceToken) return "locked";
+    if (!(await verifyDeviceAccess(groupId, deviceToken))) return "locked";
+  }
+
+  // Check if device has identified as a member
+  if (memberId) return "authorized";
+
+  return "needs-identity";
+});
+
+export const canAccessGroup = cache(async (groupId: string): Promise<boolean> => {
+  const status = await getGroupAccessStatus(groupId);
+  return status === "authorized" || status === "needs-identity";
 });
 
 export const getGroupRequestAccess = cache(async (groupId: string): Promise<GroupRequestAccess> => {

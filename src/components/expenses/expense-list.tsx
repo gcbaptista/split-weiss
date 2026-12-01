@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,7 +25,6 @@ export function ExpenseList({ expenses, convertedAmounts = {} }: ExpenseListProp
   const { members, groupCurrency, currentMemberId } = useGroupContext();
   const t = useTranslations("expenses");
   const tc = useTranslations("common");
-  const router = useRouter();
 
   const filters = useExpenseFilters({ expenses, currentMemberId });
 
@@ -71,14 +69,11 @@ export function ExpenseList({ expenses, convertedAmounts = {} }: ExpenseListProp
               return next;
             });
             toast.success(tc("restored"));
-            router.refresh();
           }
         },
       },
       duration: 5000,
     });
-
-    router.refresh();
   }
 
   function formatGroupLabel(key: string): string {

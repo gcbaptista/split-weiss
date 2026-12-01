@@ -61,10 +61,6 @@ export async function createExpense(formData: unknown): Promise<ActionResult<Exp
             })),
           },
         },
-        include: {
-          splits: { include: { user: { select: memberSelect } } },
-          payer: { select: memberSelect },
-        },
       });
       await tx.expenseAuditLog.create({
         data: {
