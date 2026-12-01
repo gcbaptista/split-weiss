@@ -2,64 +2,53 @@
 
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 const THRESHOLD = 80;
 
 export function PullToRefresh() {
   const router = useRouter();
-  const [pulling, setPulling] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  // The spinner stays up until the refreshed page has actually arrived.
+  const [refreshing, startRefresh] = useTransition();
+  const pulling = useRef(false);
+  const distance = useRef(0);
   const startY = useRef(0);
-  const currentY = useRef(0);
-
-  const canPull = useCallback(() => {
-    return window.scrollY <= 0;
-  }, []);
 
   useEffect(() => {
+    // Listeners are registered once; gesture state lives in refs so we don't
+    // tear down and re-add them on every touchmove.
     function onTouchStart(e: TouchEvent) {
-      if (!canPull() || !e.touches[0]) return;
+      if (window.scrollY > 0 || !e.touches[0]) return;
       startY.current = e.touches[0].clientY;
-      currentY.current = startY.current;
-      setPulling(true);
+      pulling.current = true;
     }
 
     function onTouchMove(e: TouchEvent) {
-      if (!pulling || !e.touches[0]) return;
-      currentY.current = e.touches[0].clientY;
-      const distance = Math.max(0, currentY.current - startY.current);
+      if (!pulling.current || !e.touches[0]) return;
 
       // Only activate if scrolled to top
       if (window.scrollY > 0) {
-        setPulling(false);
+        pulling.current = false;
+        distance.current = 0;
         setPullDistance(0);
         return;
       }
 
+      const raw = Math.max(0, e.touches[0].clientY - startY.current);
       // Apply resistance — diminishing returns past threshold
-      const dampened = distance > THRESHOLD ? THRESHOLD + (distance - THRESHOLD) * 0.3 : distance;
-
+      const dampened = raw > THRESHOLD ? THRESHOLD + (raw - THRESHOLD) * 0.3 : raw;
+      distance.current = dampened;
       setPullDistance(dampened);
     }
 
     function onTouchEnd() {
-      if (!pulling) return;
-      setPulling(false);
-
-      if (pullDistance >= THRESHOLD) {
-        setRefreshing(true);
-        setPullDistance(THRESHOLD);
-        router.refresh();
-        // Give the server a moment to respond, then reset
-        setTimeout(() => {
-          setRefreshing(false);
-          setPullDistance(0);
-        }, 1000);
-      } else {
-        setPullDistance(0);
-      }
+      if (!pulling.current) return;
+      pulling.current = false;
+      const reached = distance.current >= THRESHOLD;
+      distance.current = 0;
+      setPullDistance(0);
+      if (reached) startRefresh(() => router.refresh());
     }
 
     document.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -71,17 +60,18 @@ export function PullToRefresh() {
       document.removeEventListener("touchmove", onTouchMove);
       document.removeEventListener("touchend", onTouchEnd);
     };
-  }, [pulling, pullDistance, canPull, router]);
+  }, [router]);
 
   if (pullDistance === 0 && !refreshing) return null;
 
-  const progress = Math.min(pullDistance / THRESHOLD, 1);
-  const pastThreshold = pullDistance >= THRESHOLD;
+  const shownDistance = refreshing ? THRESHOLD : pullDistance;
+  const progress = Math.min(shownDistance / THRESHOLD, 1);
+  const pastThreshold = shownDistance >= THRESHOLD;
 
   return (
     <div
       className="fixed left-0 right-0 top-0 z-50 flex justify-center pointer-events-none"
-      style={{ transform: `translateY(${pullDistance - 40}px)` }}
+      style={{ transform: `translateY(${shownDistance - 40}px)` }}
     >
       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-background shadow-md border">
         <RefreshCw

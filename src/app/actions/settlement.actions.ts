@@ -19,22 +19,25 @@ export async function createSettlement(formData: unknown): Promise<ActionResult<
 
   try {
     const actorId = await getCurrentMemberId(groupId);
-    const settlement = await db.settlement.create({
-      data: { ...rest, groupId, date: new Date(date) },
-    });
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "SETTLEMENT_CREATED",
-        details: {
-          settlementId: settlement.id,
-          fromUserId: rest.fromUserId,
-          toUserId: rest.toUserId,
-          amount: rest.amount,
-          currency: rest.currency,
+    const settlement = await db.$transaction(async (tx) => {
+      const created = await tx.settlement.create({
+        data: { ...rest, groupId, date: new Date(date) },
+      });
+      await tx.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "SETTLEMENT_CREATED",
+          details: {
+            settlementId: created.id,
+            fromUserId: rest.fromUserId,
+            toUserId: rest.toUserId,
+            amount: rest.amount,
+            currency: rest.currency,
+          },
         },
-      },
+      });
+      return created;
     });
     revalidateGroupPages(groupId);
     return { data: settlement };
