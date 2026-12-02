@@ -138,20 +138,39 @@ export async function getRecentAccessibleGroups() {
     .filter((group): group is NonNullable<typeof group> => group !== undefined);
 }
 
+const UNLOCK_MAX_FAILURES = 10;
+const UNLOCK_WINDOW_MS = 15 * 60 * 1000;
+
 export async function unlockGroupAccess(
   groupId: string,
   password: string
-): Promise<"ok" | "not-found" | "no-password" | "wrong-password"> {
-  const group = await db.group.findUnique({
-    where: { id: groupId },
-    select: { passwordHash: true },
-  });
+): Promise<"ok" | "not-found" | "no-password" | "wrong-password" | "rate-limited"> {
+  const [group, recentFailures] = await Promise.all([
+    db.group.findUnique({
+      where: { id: groupId },
+      select: { passwordHash: true },
+    }),
+    db.groupAuditLog.count({
+      where: {
+        groupId,
+        action: "UNLOCK_FAILED",
+        createdAt: { gte: new Date(Date.now() - UNLOCK_WINDOW_MS) },
+      },
+    }),
+  ]);
 
   if (!group) return "not-found";
   if (!group.passwordHash) return "no-password";
+  // Per group, so guessing from many devices doesn't get around it.
+  if (recentFailures >= UNLOCK_MAX_FAILURES) return "rate-limited";
 
   const isValid = await verifyPassword(password, group.passwordHash);
-  if (!isValid) return "wrong-password";
+  if (!isValid) {
+    await db.groupAuditLog.create({
+      data: { groupId, action: "UNLOCK_FAILED", details: {} },
+    });
+    return "wrong-password";
+  }
 
   const deviceToken = (await getDeviceTokenFromCookies()) ?? generateDeviceToken();
 

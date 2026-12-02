@@ -39,6 +39,10 @@ Also:
 
 - Don't write cookies from an action unless needed: a cookie write re-renders the whole route.
   Actions run one at a time per client, so a slow one also delays the next submission.
+- Every export in a `"use server"` file is a live endpoint, used by the UI or not. Delete unused
+  actions instead of leaving them exported.
+- Expensive or guessable operations need a limit. Password unlocks are capped per group
+  (`UNLOCK_FAILED` rows in `GroupAuditLog`, see `unlockGroupAccess`).
 - Background work after the response goes in `after()` from `next/server`. A floating promise
   (`void (async () => …)()`) may be killed on Vercel.
 

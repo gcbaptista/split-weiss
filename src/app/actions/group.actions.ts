@@ -148,21 +148,6 @@ export async function updateGroup(
   }
 }
 
-export async function deleteGroup(groupId: string): Promise<ActionResult> {
-  if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
-  }
-
-  try {
-    await db.group.delete({ where: { id: groupId } });
-    revalidatePath("/groups");
-    return { data: undefined };
-  } catch (e) {
-    console.error("deleteGroup failed", e);
-    return { error: "Failed to delete group" };
-  }
-}
-
 export async function unlockGroup(formData: unknown): Promise<ActionResult<{ success: boolean }>> {
   const parsed = verifyGroupPasswordSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
@@ -182,6 +167,10 @@ export async function unlockGroup(formData: unknown): Promise<ActionResult<{ suc
 
     if (result === "wrong-password") {
       return { error: "Wrong password" };
+    }
+
+    if (result === "rate-limited") {
+      return { error: "Too many wrong attempts. Try again in a few minutes." };
     }
 
     return { data: { success: true } };
