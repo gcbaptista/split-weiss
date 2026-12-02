@@ -1,10 +1,10 @@
 import Decimal from "decimal.js";
 import { notFound } from "next/navigation";
 
-import { getGroupExpenses } from "@/app/actions/expense.actions";
 import { ExpenseList } from "@/components/expenses/expense-list";
 import { convert } from "@/lib/currency/converter";
 import { fetchRates } from "@/lib/currency/frankfurter";
+import { getGroupExpenses } from "@/lib/data/expenses";
 import { getAuthorizedGroup } from "@/lib/group-access";
 
 interface PageProps {

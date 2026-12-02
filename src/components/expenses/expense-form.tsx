@@ -27,6 +27,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useGroupContext } from "@/contexts/group-context";
 import { useSplitInputs } from "@/hooks/use-split-inputs";
+import { getLastCurrency, setLastCurrency } from "@/lib/currency/last-currency";
+import { todayLocalDate } from "@/lib/utils";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
 import type { ExpenseWithSplitsClient, SplitMode } from "@/types/database";
 
@@ -38,25 +40,12 @@ interface ExpenseFormProps {
   initialExpense?: ExpenseWithSplitsClient;
 }
 
-function getLastCurrency(memberId: string): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(`splitweiss_last_currency_${memberId}`);
-}
-
-function setLastCurrency(memberId: string, currency: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(`splitweiss_last_currency_${memberId}`, currency);
-}
-
 export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFormProps) {
   const { groupId, members, groupCurrency, defaultPayerId } = useGroupContext();
   const t = useTranslations("expenses");
-  const [currency, setCurrency] = useState(() => {
-    if (initialExpense?.currency) return initialExpense.currency;
-    const last = getLastCurrency(defaultPayerId);
-    if (last) return last;
-    return groupCurrency;
-  });
+  const [currency, setCurrency] = useState<string>(
+    () => initialExpense?.currency ?? getLastCurrency(groupId) ?? groupCurrency
+  );
   const { splitMode, splitInputs, setSplitInputs, handleModeChange, computeSplits } =
     useSplitInputs({
       members,
@@ -77,7 +66,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       payerId: initialExpense?.payerId ?? defaultPayerId,
       date: initialExpense?.date
         ? new Date(initialExpense.date).toISOString().slice(0, 10)
-        : new Date().toISOString().slice(0, 10),
+        : todayLocalDate(),
       splits: [],
     },
   });
@@ -96,7 +85,8 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
     }
     const splitData = splits.map((s) => ({
       userId: s.userId,
-      amount: s.amount.toString(),
+      amount: s.amount.toFixed(2),
+      percentage: s.percentage?.toString(),
       isLocked: s.isLocked,
     }));
     const payload = { ...data, currency, splitMode, splits: splitData };
@@ -107,7 +97,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       toast.error(result.error);
       return;
     }
-    setLastCurrency(data.payerId, currency);
+    setLastCurrency(groupId, currency);
     toast.success(expenseId ? t("expenseUpdated") : t("expenseAdded"));
     onSuccess?.();
   }
@@ -161,16 +151,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t("paidBy")}</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={(value) => {
-                  field.onChange(value);
-                  if (!initialExpense && value) {
-                    const last = getLastCurrency(value);
-                    if (last) setCurrency(last);
-                  }
-                }}
-              >
+              <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue>

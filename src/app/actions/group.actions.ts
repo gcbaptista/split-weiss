@@ -13,6 +13,7 @@ import { getDeviceTokenFromCookies, setDeviceTokenCookie } from "@/lib/device-to
 import { canAccessGroup, getCurrentMemberId, unlockGroupAccess } from "@/lib/group-access";
 import { hashPassword } from "@/lib/password";
 import { rememberRecentGroup } from "@/lib/recent-groups";
+import { revalidateGroupPages } from "@/lib/revalidate";
 import {
   createGroupSchema,
   updateGroupPasswordSchema,
@@ -20,7 +21,6 @@ import {
   verifyGroupPasswordSchema,
 } from "@/lib/validations/group.schema";
 import type { ActionResult } from "@/types/api";
-import type { Group } from "@/types/database";
 
 async function ensureDeviceToken(): Promise<string> {
   const existing = await getDeviceTokenFromCookies();
@@ -41,7 +41,7 @@ async function trustCurrentDeviceForGroup(groupId: string, memberId?: string) {
   }
 }
 
-export async function createGroup(formData: unknown): Promise<ActionResult<Group>> {
+export async function createGroup(formData: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = createGroupSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
   try {
@@ -69,7 +69,7 @@ export async function createGroup(formData: unknown): Promise<ActionResult<Group
 
     revalidatePath("/");
     revalidatePath("/groups");
-    return { data: group };
+    return { data: { id: group.id } };
   } catch (error) {
     console.error("createGroup failed", error);
     return { error: "Failed to create group" };
@@ -79,7 +79,7 @@ export async function createGroup(formData: unknown): Promise<ActionResult<Group
 export async function updateGroup(
   groupId: string,
   formData: unknown
-): Promise<ActionResult<Group>> {
+): Promise<ActionResult<{ id: string }>> {
   const parsed = updateGroupSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
 
@@ -118,9 +118,7 @@ export async function updateGroup(
       },
     });
 
-    // If currency changed, pre-fetch exchange rates after the response is sent
-    // so pages load fast on the next visit. after() keeps the serverless
-    // function alive until this finishes; a bare floating promise may be killed.
+    // Pre-fetch rates for the new currency after the response is sent.
     if (old?.currency && group.currency !== old.currency) {
       const newCurrency = group.currency;
       after(async () => {
@@ -141,27 +139,12 @@ export async function updateGroup(
       });
     }
 
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     revalidatePath("/groups");
-    return { data: group };
+    return { data: { id: group.id } };
   } catch (e) {
     console.error("updateGroup failed", e);
     return { error: "Failed to update group" };
-  }
-}
-
-export async function deleteGroup(groupId: string): Promise<ActionResult> {
-  if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
-  }
-
-  try {
-    await db.group.delete({ where: { id: groupId } });
-    revalidatePath("/groups");
-    return { data: undefined };
-  } catch (e) {
-    console.error("deleteGroup failed", e);
-    return { error: "Failed to delete group" };
   }
 }
 
@@ -184,6 +167,10 @@ export async function unlockGroup(formData: unknown): Promise<ActionResult<{ suc
 
     if (result === "wrong-password") {
       return { error: "Wrong password" };
+    }
+
+    if (result === "rate-limited") {
+      return { error: "Too many wrong attempts. Try again in a few minutes." };
     }
 
     return { data: { success: true } };
@@ -219,9 +206,7 @@ export async function updateGroupPassword(
       data: { passwordHash },
     });
 
-    // Setting or changing the password signs out every other device. Removing
-    // it leaves everyone's access and identity alone, and this device always
-    // keeps who it is.
+    // Setting a password signs out every other device; this one keeps its identity.
     if (passwordHash) {
       const deviceToken = await ensureDeviceToken();
       await db.deviceAccess.deleteMany({
@@ -239,7 +224,7 @@ export async function updateGroupPassword(
       },
     });
 
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     return { data: { success: true } };
   } catch (e) {
     console.error("updateGroupPassword failed", e);
@@ -257,7 +242,7 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
       data: { memberId: null },
     });
 
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
     console.error("resetIdentity failed", e);
@@ -265,12 +250,13 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
   }
 }
 
-// TODO(security): This action has no canAccessGroup() check because it is shown to devices
-// that are not yet identified (the identity picker appears before group membership is set).
-// A device with a known groupId can call this directly to claim any member identity, bypassing
-// password protection. Full fix: require a short-lived nonce issued after unlockGroup succeeds,
-// and validate that nonce here before allowing identity assignment.
+// These create the DeviceAccess row the password check relies on, so a "locked"
+// device must be refused. The picker runs as "needs-identity", which is allowed.
 export async function identifyAsMember(groupId: string, memberId: string): Promise<ActionResult> {
+  if (!(await canAccessGroup(groupId))) {
+    return { error: "Can't access this group" };
+  }
+
   // Verify the member belongs to this group
   const member = await db.groupMember.findFirst({
     where: { id: memberId, groupId },
@@ -289,14 +275,15 @@ export async function identifyAsMember(groupId: string, memberId: string): Promi
   await cleanupDeviceAccessIfDue(groupId);
 
   await rememberRecentGroup(groupId);
-  revalidatePath(`/groups/${groupId}`);
+  revalidateGroupPages(groupId);
   return { data: undefined };
 }
 
-// TODO(security): Same gap as identifyAsMember above — no canAccessGroup() check. Any device
-// with a known groupId can add a new member to any group (including password-protected ones)
-// by calling this action directly. Mitigation requires the same nonce-based two-phase flow.
 export async function addAndIdentifyAsMember(groupId: string, name: string): Promise<ActionResult> {
+  if (!(await canAccessGroup(groupId))) {
+    return { error: "Can't access this group" };
+  }
+
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 100) return { error: "Name must be 1-100 characters" };
 
@@ -321,7 +308,7 @@ export async function addAndIdentifyAsMember(groupId: string, name: string): Pro
     await cleanupDeviceAccessIfDue(groupId);
 
     await rememberRecentGroup(groupId);
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
     console.error("addAndIdentifyAsMember failed", e);

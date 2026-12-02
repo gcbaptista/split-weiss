@@ -1,11 +1,9 @@
 import { revalidatePath } from "next/cache";
 
 /**
- * Revalidate all group-scoped pages after a data mutation.
+ * Revalidates every page of the group. From a server action, the response also
+ * carries the refreshed page.
  */
 export function revalidateGroupPages(groupId: string) {
-  revalidatePath(`/groups/${groupId}`);
-  revalidatePath(`/groups/${groupId}/balances`);
-  revalidatePath(`/groups/${groupId}/settlements`);
-  revalidatePath(`/groups/${groupId}/settings`);
+  revalidatePath(`/groups/${groupId}`, "layout");
 }

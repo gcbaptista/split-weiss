@@ -12,10 +12,8 @@ export type { ExchangeRateCache, Expense, ExpenseSplit, Group, GroupMember, Sett
 
 export type MemberSummary = Pick<GroupMember, "id" | "name">;
 
-export type GroupWithMembers = Pick<
-  Group,
-  "id" | "name" | "emoji" | "currency" | "passwordHash"
-> & {
+export type GroupWithMembers = Pick<Group, "id" | "name" | "emoji" | "currency"> & {
+  hasPassword: boolean;
   members: MemberSummary[];
 };
 
