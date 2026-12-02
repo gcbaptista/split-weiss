@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { BalanceBreakdown } from "@/components/groups/balance-breakdown";
 import { EmptyState } from "@/components/shared/empty-state";
 import { calculateBalances } from "@/lib/balances/calculator";
-import { convert } from "@/lib/currency/converter";
+import { convert, hasAllRates } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpensesForBreakdown } from "@/lib/data/expenses";
 import { getGroupSettlementsForBreakdown } from "@/lib/data/settlements";
@@ -95,7 +95,9 @@ export default async function BalancesPage({ params }: PageProps) {
     userId: balance.userId,
     netAmount: balance.netAmount.toString(),
   }));
-  const hasStaleRates = staleDates.length > 0;
+  const hasStaleRates =
+    staleDates.length > 0 ||
+    !hasAllRates([...expenses, ...settlements], groupCurrency, ratesByDate);
 
   // Only ship the rates the client actually needs: the currencies this group
   // uses, for the dates it has, instead of ~30 currencies for every date.

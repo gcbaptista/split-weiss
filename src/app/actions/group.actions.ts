@@ -13,6 +13,7 @@ import { getDeviceTokenFromCookies, setDeviceTokenCookie } from "@/lib/device-to
 import { canAccessGroup, getCurrentMemberId, unlockGroupAccess } from "@/lib/group-access";
 import { hashPassword } from "@/lib/password";
 import { rememberRecentGroup } from "@/lib/recent-groups";
+import { revalidateGroupPages } from "@/lib/revalidate";
 import {
   createGroupSchema,
   updateGroupPasswordSchema,
@@ -141,7 +142,7 @@ export async function updateGroup(
       });
     }
 
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     revalidatePath("/groups");
     return { data: { id: group.id } };
   } catch (e) {
@@ -239,7 +240,7 @@ export async function updateGroupPassword(
       },
     });
 
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     return { data: { success: true } };
   } catch (e) {
     console.error("updateGroupPassword failed", e);
@@ -257,7 +258,7 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
       data: { memberId: null },
     });
 
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
     console.error("resetIdentity failed", e);
@@ -265,12 +266,15 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
   }
 }
 
-// TODO(security): This action has no canAccessGroup() check because it is shown to devices
-// that are not yet identified (the identity picker appears before group membership is set).
-// A device with a known groupId can call this directly to claim any member identity, bypassing
-// password protection. Full fix: require a short-lived nonce issued after unlockGroup succeeds,
-// and validate that nonce here before allowing identity assignment.
+// The identity picker is shown to devices in the "needs-identity" state, which
+// canAccessGroup() allows. A device that hasn't unlocked a password-protected
+// group is "locked" and must be refused here: these actions create the
+// DeviceAccess row that the password check relies on.
 export async function identifyAsMember(groupId: string, memberId: string): Promise<ActionResult> {
+  if (!(await canAccessGroup(groupId))) {
+    return { error: "Can't access this group" };
+  }
+
   // Verify the member belongs to this group
   const member = await db.groupMember.findFirst({
     where: { id: memberId, groupId },
@@ -289,14 +293,16 @@ export async function identifyAsMember(groupId: string, memberId: string): Promi
   await cleanupDeviceAccessIfDue(groupId);
 
   await rememberRecentGroup(groupId);
-  revalidatePath(`/groups/${groupId}`);
+  revalidateGroupPages(groupId);
   return { data: undefined };
 }
 
-// TODO(security): Same gap as identifyAsMember above — no canAccessGroup() check. Any device
-// with a known groupId can add a new member to any group (including password-protected ones)
-// by calling this action directly. Mitigation requires the same nonce-based two-phase flow.
+// Same access rule as identifyAsMember.
 export async function addAndIdentifyAsMember(groupId: string, name: string): Promise<ActionResult> {
+  if (!(await canAccessGroup(groupId))) {
+    return { error: "Can't access this group" };
+  }
+
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 100) return { error: "Name must be 1-100 characters" };
 
@@ -321,7 +327,7 @@ export async function addAndIdentifyAsMember(groupId: string, name: string): Pro
     await cleanupDeviceAccessIfDue(groupId);
 
     await rememberRecentGroup(groupId);
-    revalidatePath(`/groups/${groupId}`);
+    revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
     console.error("addAndIdentifyAsMember failed", e);

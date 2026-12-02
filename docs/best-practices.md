@@ -12,7 +12,10 @@ Every mutation is a server action, and every action does all of the following, i
 1. **Validate** the input with a Zod schema from `src/lib/validations/` (`safeParse`, return the
    first issue's message).
 2. **Authorize** with `canAccessGroup(groupId)`. Never rely on the layout or the page having checked
-   it — actions are public POST endpoints.
+   it — actions are public POST endpoints. This includes the identity actions
+   (`identifyAsMember`, `addAndIdentifyAsMember`): they create the `DeviceAccess` row that the
+   password check relies on, so skipping the check bypasses group passwords. A "needs-identity"
+   device passes `canAccessGroup`. Only "locked" ones are refused.
 3. **Scope every id to the group.** Member ids from the client (payer, split users, settlement
    parties) go through `areGroupMembers()` (`src/lib/group-members.ts`). Look up and update members
    by `groupId_id`, not by `id` alone. For existing records, check that the submitted `groupId`
@@ -23,7 +26,8 @@ Every mutation is a server action, and every action does all of the following, i
 5. **Recompute derived values on the server.** Splits are recalculated from the submitted inputs
    (percentages / locked amounts), never trusted as final amounts.
 6. **Use a transaction** when a write and its audit log must succeed together.
-7. **Revalidate** with `revalidateGroupPages(groupId)`. The action response then carries the
+7. **Revalidate** with `revalidateGroupPages(groupId)`, which uses layout mode and covers every
+   page of the group. The action response then carries the
    refreshed page, so **clients must not also call `router.refresh()`** (it renders the route twice).
 8. **Return `ActionResult<T>` with ids or small DTOs, never DB rows.** Rows can carry secrets
    (`passwordHash`) and Prisma `Decimal`s that reach the client typed wrongly.
@@ -52,6 +56,15 @@ Also:
 - Never send `passwordHash` to the browser. Pages get `hasPassword: boolean` (`GroupWithMembers`).
 - Send only the data the client needs (e.g. only the rates for currencies the group uses).
 
+## Audit log and undo
+
+- An expense's history is grouped by `originalExpenseId`. Restoring a deleted expense creates a
+  new row (new id), and the audit entries follow it through `expenseId`. Write new entries with
+  `resolveOriginalExpenseId()`, and look history up by either id.
+- Reverts must be idempotent and consistent. A deletion can only be restored once, and a revert is
+  refused if the result wouldn't add up (splits ≠ amount) or references people no longer in the
+  group.
+
 ## Validation (`src/lib/validations/`)
 
 - Reuse the primitives in `common.ts`: `idSchema`, `positiveAmountSchema` / `nonNegativeAmountSchema`
@@ -66,6 +79,8 @@ Also:
 - All money arithmetic uses `Decimal` (2 decimals, `ROUND_DOWN` plus deterministic penny
   distribution). Percentages must add up to exactly 100.
 - Amounts converted between currencies have more than 2 decimals: round them, don't reject them.
+- `convert()` falls back to 1:1 when a rate is missing. Pages that total several currencies must
+  check `hasAllRates()` and show the stale-rates warning instead of silently wrong totals.
 - A "today" chosen by the user uses `todayLocalDate()`, not `new Date().toISOString()` (that gives
   the UTC day).
 

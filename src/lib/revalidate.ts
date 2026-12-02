@@ -1,11 +1,10 @@
 import { revalidatePath } from "next/cache";
 
 /**
- * Revalidate all group-scoped pages after a data mutation.
+ * Revalidate every page under a group (layout mode covers all sub-routes).
+ * Called from a server action, the action response also carries the
+ * re-rendered current page — clients must not call router.refresh() after.
  */
 export function revalidateGroupPages(groupId: string) {
-  revalidatePath(`/groups/${groupId}`);
-  revalidatePath(`/groups/${groupId}/balances`);
-  revalidatePath(`/groups/${groupId}/settlements`);
-  revalidatePath(`/groups/${groupId}/settings`);
+  revalidatePath(`/groups/${groupId}`, "layout");
 }

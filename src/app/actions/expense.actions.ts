@@ -4,7 +4,7 @@ import Decimal from "decimal.js";
 
 import { buildDelta, buildStateSnapshot } from "@/lib/audit/snapshot";
 import { db } from "@/lib/db";
-import { toActionErrorMessage } from "@/lib/errors";
+import { toActionErrorMessage, UserFacingError } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
 import { areGroupMembers } from "@/lib/group-members";
 import { memberSelect } from "@/lib/prisma-selects";
@@ -12,7 +12,7 @@ import { revalidateGroupPages } from "@/lib/revalidate";
 import { calculateLock, calculatePercentage } from "@/lib/splitting";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
 import type { ActionResult } from "@/types/api";
-import type { ExpenseAuditLogEntry } from "@/types/audit";
+import type { ExpenseAuditLogEntry, ExpenseSplitSnapshot } from "@/types/audit";
 
 type ExpenseRef = { id: string };
 
@@ -26,6 +26,28 @@ function expenseFields(data: CreateExpenseInput) {
     excludeFromBalances: data.excludeFromBalances,
     payerId: data.payerId,
     date: new Date(data.date),
+  };
+}
+
+/**
+ * The id that groups an expense's audit history. It differs from the current
+ * id once a deleted expense has been restored (restoring creates a new row).
+ */
+async function resolveOriginalExpenseId(expenseId: string): Promise<string> {
+  const linked = await db.expenseAuditLog.findFirst({
+    where: { expenseId },
+    select: { originalExpenseId: true },
+  });
+  return linked?.originalExpenseId ?? expenseId;
+}
+
+/** Split row to recreate from an audit snapshot (percentage kept when present). */
+function splitFromSnapshot(s: ExpenseSplitSnapshot) {
+  return {
+    userId: s.userId,
+    amount: s.amount,
+    percentage: s.percentage ?? null,
+    isLocked: s.isLocked,
   };
 }
 
@@ -133,9 +155,10 @@ export async function updateExpense(
   }
 
   try {
-    const [prepared, actorId] = await Promise.all([
+    const [prepared, actorId, originalExpenseId] = await Promise.all([
       prepareExpenseWrite(existing.groupId, parsed.data),
       getCurrentMemberId(existing.groupId),
+      resolveOriginalExpenseId(expenseId),
     ]);
     if (!prepared.ok) return { error: prepared.error };
     const expense = await db.$transaction(async (tx) => {
@@ -153,7 +176,7 @@ export async function updateExpense(
       });
       await tx.expenseAuditLog.create({
         data: {
-          originalExpenseId: expenseId,
+          originalExpenseId,
           expenseId,
           groupId: existing.groupId,
           actorId,
@@ -187,7 +210,10 @@ export async function deleteExpense(
   }
 
   try {
-    const actorId = await getCurrentMemberId(expense.groupId);
+    const [actorId, originalExpenseId] = await Promise.all([
+      getCurrentMemberId(expense.groupId),
+      resolveOriginalExpenseId(expenseId),
+    ]);
     const auditLogId = await db.$transaction(async (tx) => {
       const full = await tx.expense.findUnique({
         where: { id: expenseId },
@@ -199,7 +225,7 @@ export async function deleteExpense(
       if (!full) throw new Error("Expense not found");
       const auditLog = await tx.expenseAuditLog.create({
         data: {
-          originalExpenseId: expenseId,
+          originalExpenseId,
           expenseId,
           groupId: expense.groupId,
           actorId,
@@ -224,9 +250,11 @@ export async function deleteExpense(
 export async function getExpenseAuditLog(
   expenseId: string
 ): Promise<ActionResult<ExpenseAuditLogEntry[]>> {
+  // A restored expense has a new id; its audit entries point to it through
+  // expenseId but keep the original id, which groups the whole history.
   const firstLog = await db.expenseAuditLog.findFirst({
-    where: { originalExpenseId: expenseId },
-    select: { groupId: true },
+    where: { OR: [{ originalExpenseId: expenseId }, { expenseId }] },
+    select: { groupId: true, originalExpenseId: true },
   });
   if (!firstLog) return { data: [] };
 
@@ -235,7 +263,7 @@ export async function getExpenseAuditLog(
   }
 
   const logs = await db.expenseAuditLog.findMany({
-    where: { originalExpenseId: expenseId },
+    where: { originalExpenseId: firstLog.originalExpenseId },
     include: { actor: { select: { id: true, name: true } } },
     orderBy: { createdAt: "desc" },
   });
@@ -285,7 +313,25 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
 
     if (snapshot.action === "DELETED") {
       const state = snapshot.state;
+      if (
+        !(await areGroupMembers(logEntry.groupId, [
+          state.payerId,
+          ...state.splits.map((s) => s.userId),
+        ]))
+      ) {
+        throw new UserFacingError(
+          "Can't restore: someone in this expense is no longer in the group"
+        );
+      }
       const expense = await db.$transaction(async (tx) => {
+        // Restoring links every audit entry to the new expense, so a linked
+        // entry means it was already restored (e.g. a double-clicked undo).
+        const alreadyRestored = await tx.expenseAuditLog.findFirst({
+          where: { originalExpenseId: logEntry.originalExpenseId, expenseId: { not: null } },
+          select: { id: true },
+        });
+        if (alreadyRestored) throw new UserFacingError("This expense was already restored");
+
         const created = await tx.expense.create({
           data: {
             groupId: logEntry.groupId,
@@ -296,18 +342,9 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
             splitMode: state.splitMode as "PERCENTAGE" | "LOCK",
             excludeFromBalances: state.excludeFromBalances ?? false,
             date: new Date(state.date),
-            splits: {
-              create: state.splits.map((s) => ({
-                userId: s.userId,
-                amount: s.amount,
-                isLocked: s.isLocked,
-              })),
-            },
+            splits: { create: state.splits.map(splitFromSnapshot) },
           },
-          include: {
-            splits: { include: { user: { select: memberSelect } } },
-            payer: { select: memberSelect },
-          },
+          select: { id: true },
         });
         // Link old audit entries to the new expense
         await tx.expenseAuditLog.updateMany({
@@ -330,10 +367,11 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
       return { data: { id: expense.id } };
     }
 
-    // UPDATED — apply the `from` side of the delta
+    // UPDATED — apply the `from` side of the delta. A restored expense has a
+    // new id, which the audit entry tracks in expenseId.
     const delta = snapshot.delta;
-    const existing = await db.expense.findUnique({
-      where: { id: logEntry.originalExpenseId },
+    const existing = await db.expense.findFirst({
+      where: { id: logEntry.expenseId ?? logEntry.originalExpenseId, groupId: logEntry.groupId },
       include: {
         splits: { include: { user: { select: memberSelect } } },
         payer: { select: memberSelect },
@@ -341,28 +379,42 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
     });
     if (!existing) return { error: "Expense no longer exists" };
 
+    // The expense may have been edited since: only revert if the result is
+    // still consistent (splits add up to the amount, people still in group).
+    const finalAmount = new Decimal(delta.amount?.from ?? existing.amount.toString());
+    const finalSplits = delta.splits
+      ? delta.splits.from.map((s) => ({ userId: s.userId, amount: s.amount }))
+      : existing.splits.map((s) => ({ userId: s.userId, amount: s.amount.toString() }));
+    const splitSum = finalSplits.reduce((sum, s) => sum.plus(s.amount), new Decimal(0));
+    if (!splitSum.equals(finalAmount)) {
+      throw new UserFacingError(
+        "Can't revert this change because the expense was edited afterwards"
+      );
+    }
+    const finalPayerId = delta.payerId?.from ?? existing.payerId;
+    if (
+      !(await areGroupMembers(logEntry.groupId, [
+        finalPayerId,
+        ...finalSplits.map((s) => s.userId),
+      ]))
+    ) {
+      throw new UserFacingError("Can't revert: someone in this change is no longer in the group");
+    }
+
     const expense = await db.$transaction(async (tx) => {
-      const updateData: Record<string, unknown> = {};
+      const updateData: Prisma.ExpenseUpdateInput = {};
       if (delta.title) updateData.title = delta.title.from;
       if (delta.amount) updateData.amount = delta.amount.from;
       if (delta.currency) updateData.currency = delta.currency.from;
-      if (delta.splitMode) updateData.splitMode = delta.splitMode.from;
+      if (delta.splitMode) updateData.splitMode = delta.splitMode.from as "PERCENTAGE" | "LOCK";
       if (delta.excludeFromBalances)
         updateData.excludeFromBalances = delta.excludeFromBalances.from;
       if (delta.date) updateData.date = new Date(delta.date.from);
-      if (delta.payerId) {
-        updateData.payerId = delta.payerId.from;
-      }
+      if (delta.payerId) updateData.payer = { connect: { id: delta.payerId.from } };
 
       if (delta.splits) {
         await tx.expenseSplit.deleteMany({ where: { expenseId: existing.id } });
-        updateData.splits = {
-          create: delta.splits.from.map((s) => ({
-            userId: s.userId,
-            amount: s.amount,
-            isLocked: s.isLocked,
-          })),
-        };
+        updateData.splits = { create: delta.splits.from.map(splitFromSnapshot) };
       }
 
       const updated = await tx.expense.update({
@@ -376,7 +428,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
 
       await tx.expenseAuditLog.create({
         data: {
-          originalExpenseId: existing.id,
+          originalExpenseId: logEntry.originalExpenseId,
           expenseId: existing.id,
           groupId: logEntry.groupId,
           actorId,

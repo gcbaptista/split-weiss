@@ -55,3 +55,12 @@ describe("calculateBalances + simplifyDebts", () => {
     expect(balances.get("a")?.netAmount.equals(new Decimal(0))).toBe(true);
   });
 });
+
+describe("hasAllRates", () => {
+  it("flags a currency with no rate instead of letting it convert 1:1", async () => {
+    const { hasAllRates } = await import("@/lib/currency/converter");
+    expect(hasAllRates([{ date: day, currency: "USD" }], "EUR", rates)).toBe(true);
+    expect(hasAllRates([{ date: day, currency: "EUR" }], "EUR", new Map())).toBe(true);
+    expect(hasAllRates([{ date: day, currency: "RUB" }], "EUR", rates)).toBe(false);
+  });
+});

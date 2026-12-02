@@ -1,7 +1,6 @@
 "use client";
 
 import { Eye, EyeOff, Lock, LockOpen } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -22,7 +21,6 @@ export function GroupPasswordSettings({
 }: GroupPasswordSettingsProps) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -44,7 +42,6 @@ export function GroupPasswordSettings({
       toast.success(t("passwordSaved"));
       setHasPassword(true);
       setPassword("");
-      router.refresh();
     }
   }
 
@@ -59,7 +56,6 @@ export function GroupPasswordSettings({
       toast.success(t("passwordRemoved"));
       setHasPassword(false);
       setPassword("");
-      router.refresh();
     }
   }
 
