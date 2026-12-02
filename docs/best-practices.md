@@ -92,6 +92,13 @@ Also:
 
 - **Never change `prisma/schema.prisma` or run `prisma db push` against production as part of a
   code change.** There are no migrations yet. Schema changes need their own reviewed change.
+- Applying a schema change: review the SQL with
+  `prisma migrate diff --from-schema <old> --to-schema prisma/schema.prisma --script`, run the
+  read-only checks in `prisma/checks/` against the database (every query must return 0 rows),
+  then `pnpm prisma db push`.
+- Member references are group-scoped at the database level: `Expense.payer` and
+  `Settlement.fromUser`/`toUser` use composite foreign keys to `GroupMember(groupId, id)`.
+  `ExpenseSplit` has no `groupId`, so its users are only checked in the actions.
 - New validation applies to writes only. Pages must keep rendering existing rows that predate a
   rule, as `derivePercentages()` does for old percentage expenses.
 

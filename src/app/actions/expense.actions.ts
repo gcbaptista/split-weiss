@@ -397,7 +397,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
     }
 
     const expense = await db.$transaction(async (tx) => {
-      const updateData: Prisma.ExpenseUpdateInput = {};
+      const updateData: Prisma.ExpenseUncheckedUpdateInput = {};
       if (delta.title) updateData.title = delta.title.from;
       if (delta.amount) updateData.amount = delta.amount.from;
       if (delta.currency) updateData.currency = delta.currency.from;
@@ -405,7 +405,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
       if (delta.excludeFromBalances)
         updateData.excludeFromBalances = delta.excludeFromBalances.from;
       if (delta.date) updateData.date = new Date(delta.date.from);
-      if (delta.payerId) updateData.payer = { connect: { id: delta.payerId.from } };
+      if (delta.payerId) updateData.payerId = delta.payerId.from;
 
       if (delta.splits) {
         await tx.expenseSplit.deleteMany({ where: { expenseId: existing.id } });

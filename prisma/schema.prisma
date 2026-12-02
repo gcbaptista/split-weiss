@@ -55,11 +55,12 @@ model Expense {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   group     Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  payer     GroupMember     @relation(fields: [payerId], references: [id])
+  payer     GroupMember     @relation(fields: [groupId, payerId], references: [groupId, id])
   splits    ExpenseSplit[]
   auditLogs ExpenseAuditLog[]
 
   @@index([groupId, date])
+  @@index([groupId, payerId])
 }
 
 enum SplitMode {
@@ -91,6 +92,7 @@ model ExpenseAuditLog {
   @@index([originalExpenseId])
   @@index([originalExpenseId, createdAt])
   @@index([groupId])
+  @@index([expenseId])
 }
 
 model ExpenseSplit {
@@ -103,6 +105,7 @@ model ExpenseSplit {
   expense    Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   user       GroupMember @relation(fields: [userId], references: [id])
   @@unique([expenseId, userId])
+  @@index([userId])
 }
 
 model Settlement {
@@ -116,10 +119,12 @@ model Settlement {
   note       String?
   createdAt  DateTime @default(now())
   group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  fromUser   GroupMember @relation("SettlementFrom", fields: [fromUserId], references: [id])
-  toUser     GroupMember @relation("SettlementTo", fields: [toUserId], references: [id])
+  fromUser   GroupMember @relation("SettlementFrom", fields: [groupId, fromUserId], references: [groupId, id])
+  toUser     GroupMember @relation("SettlementTo", fields: [groupId, toUserId], references: [groupId, id])
 
   @@index([groupId, date])
+  @@index([groupId, fromUserId])
+  @@index([groupId, toUserId])
 }
 
 model GroupAuditLog {
@@ -135,6 +140,7 @@ model GroupAuditLog {
 
   @@index([groupId])
   @@index([groupId, actorId])
+  @@index([groupId, action, createdAt])
 }
 
 model ExchangeRateCache {
@@ -160,4 +166,5 @@ model DeviceAccess {
 
   @@unique([groupId, deviceToken])
   @@index([deviceToken])
+  @@index([memberId])
 }
