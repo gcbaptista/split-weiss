@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Read [`docs/best-practices.md`](docs/best-practices.md) before changing code.** It holds the rules
+for server actions, data access, validation, money, database safety, Next.js, TypeScript, React and
+testing, and they take precedence over default habits.
+
+@docs/best-practices.md
+
 ## Commands
 
 ```bash
