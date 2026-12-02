@@ -4,63 +4,90 @@ import Decimal from "decimal.js";
 
 import { buildDelta, buildStateSnapshot } from "@/lib/audit/snapshot";
 import { db } from "@/lib/db";
+import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
+import { areGroupMembers } from "@/lib/group-members";
 import { memberSelect } from "@/lib/prisma-selects";
 import { revalidateGroupPages } from "@/lib/revalidate";
 import { calculateLock, calculatePercentage } from "@/lib/splitting";
-import { createExpenseSchema } from "@/lib/validations/expense.schema";
+import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
 import type { ActionResult } from "@/types/api";
 import type { ExpenseAuditLogEntry } from "@/types/audit";
-import type { Expense, ExpenseBreakdownClient, ExpenseWithSplitsClient } from "@/types/database";
 
-function serializeExpenseForResult(expense: Expense): Expense {
+type ExpenseRef = { id: string };
+
+/** The expense columns a client may set — written explicitly, never spread. */
+function expenseFields(data: CreateExpenseInput) {
   return {
-    id: expense.id,
-    groupId: expense.groupId,
-    payerId: expense.payerId,
-    title: expense.title,
-    amount: expense.amount.toString(),
-    currency: expense.currency,
-    splitMode: expense.splitMode,
-    date: expense.date,
-    createdAt: expense.createdAt,
-    updatedAt: expense.updatedAt,
-  } as unknown as Expense;
+    title: data.title,
+    amount: data.amount,
+    currency: data.currency,
+    splitMode: data.splitMode,
+    excludeFromBalances: data.excludeFromBalances,
+    payerId: data.payerId,
+    date: new Date(data.date),
+  };
 }
 
-export async function createExpense(formData: unknown): Promise<ActionResult<Expense>> {
+type SplitCreate = {
+  userId: string;
+  amount: string;
+  percentage: string | null;
+  isLocked: boolean;
+};
+
+/**
+ * Validates that the payer and every split user belong to the group, then
+ * recomputes the split server-side from the submitted inputs.
+ */
+async function prepareExpenseWrite(
+  groupId: string,
+  data: CreateExpenseInput
+): Promise<{ ok: false; error: string } | { ok: true; splitCreates: SplitCreate[] }> {
+  const { splits: splitInputs, splitMode, amount, payerId } = data;
+  if (!(await areGroupMembers(groupId, [payerId, ...splitInputs.map((s) => s.userId)]))) {
+    return { ok: false, error: "Payer and split must be members of this group" };
+  }
+  const total = new Decimal(amount);
+  const mappedInputs = splitInputs.map((s) => ({ ...s, isLocked: s.isLocked ?? false }));
+  const splitResults =
+    splitMode === "PERCENTAGE"
+      ? calculatePercentage(total, mappedInputs)
+      : calculateLock(total, mappedInputs);
+  return {
+    ok: true,
+    splitCreates: splitResults.map((s) => ({
+      userId: s.userId,
+      amount: s.amount.toString(),
+      percentage: s.percentage?.toString() ?? null,
+      isLocked: s.isLocked,
+    })),
+  };
+}
+
+export async function createExpense(formData: unknown): Promise<ActionResult<ExpenseRef>> {
   const parsed = createExpenseSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
-  const { groupId, splits: splitInputs, splitMode, amount, date, ...rest } = parsed.data;
+  const { groupId } = parsed.data;
 
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
 
   try {
-    const total = new Decimal(amount);
-    const actorId = await getCurrentMemberId(groupId);
-    const mappedInputs = splitInputs.map((s) => ({ ...s, isLocked: s.isLocked ?? false }));
-    const splitResults =
-      splitMode === "PERCENTAGE"
-        ? calculatePercentage(total, mappedInputs)
-        : calculateLock(total, mappedInputs);
+    const [prepared, actorId] = await Promise.all([
+      prepareExpenseWrite(groupId, parsed.data),
+      getCurrentMemberId(groupId),
+    ]);
+    if (!prepared.ok) return { error: prepared.error };
     const expense = await db.$transaction(async (tx) => {
       const created = await tx.expense.create({
         data: {
-          ...rest,
+          ...expenseFields(parsed.data),
           groupId,
-          amount,
-          splitMode,
-          date: new Date(date),
-          splits: {
-            create: splitResults.map((s) => ({
-              userId: s.userId,
-              amount: s.amount.toString(),
-              isLocked: s.isLocked,
-            })),
-          },
+          splits: { create: prepared.splitCreates },
         },
+        select: { id: true, groupId: true },
       });
       await tx.expenseAuditLog.create({
         data: {
@@ -75,104 +102,16 @@ export async function createExpense(formData: unknown): Promise<ActionResult<Exp
       return created;
     });
     revalidateGroupPages(groupId);
-    return { data: serializeExpenseForResult(expense) };
+    return { data: { id: expense.id } };
   } catch (e) {
-    return {
-      error: e instanceof Error ? e.message : "Failed to create expense",
-    };
+    return { error: toActionErrorMessage(e, "Failed to create expense", "createExpense") };
   }
-}
-
-export async function getGroupExpenses(groupId: string): Promise<ExpenseWithSplitsClient[]> {
-  if (!(await canAccessGroup(groupId))) {
-    return [];
-  }
-
-  const expenses = await db.expense.findMany({
-    where: { groupId },
-    include: {
-      splits: { include: { user: { select: memberSelect } } },
-      payer: { select: memberSelect },
-    },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-  });
-
-  // Convert Decimal to string for Client Components
-  return expenses.map((e) => ({
-    ...e,
-    amount: e.amount.toString(),
-    splits: e.splits.map((s) => ({
-      ...s,
-      amount: s.amount.toString(),
-      percentage: s.percentage?.toString() ?? null,
-    })),
-  }));
-}
-
-export async function getGroupExpensesForCalculation(groupId: string) {
-  if (!(await canAccessGroup(groupId))) {
-    return [];
-  }
-
-  return db.expense.findMany({
-    where: { groupId, excludeFromBalances: false },
-    select: {
-      payerId: true,
-      currency: true,
-      date: true,
-      amount: true,
-      splits: {
-        select: {
-          userId: true,
-          amount: true,
-        },
-      },
-    },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-  });
-}
-
-export async function getGroupExpensesForBreakdown(
-  groupId: string
-): Promise<ExpenseBreakdownClient[]> {
-  if (!(await canAccessGroup(groupId))) {
-    return [];
-  }
-
-  const expenses = await db.expense.findMany({
-    where: { groupId, excludeFromBalances: false },
-    select: {
-      id: true,
-      title: true,
-      payerId: true,
-      currency: true,
-      date: true,
-      amount: true,
-      payer: { select: memberSelect },
-      splits: {
-        select: {
-          userId: true,
-          amount: true,
-        },
-      },
-    },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-  });
-
-  return expenses.map((expense) => ({
-    ...expense,
-    amount: expense.amount.toString(),
-    splits: expense.splits.map((split) => ({
-      ...split,
-      amount: split.amount.toString(),
-    })),
-  }));
 }
 
 export async function updateExpense(
   expenseId: string,
   formData: unknown
-): Promise<ActionResult<Expense>> {
+): Promise<ActionResult<ExpenseRef>> {
   const parsed = createExpenseSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
   const existing = await db.expense.findUnique({
@@ -187,32 +126,25 @@ export async function updateExpense(
   if (!(await canAccessGroup(existing.groupId))) {
     return { error: "Can't access this group" };
   }
+  // An expense can't be moved to another group: the submitted groupId must
+  // match, and it is never written.
+  if (parsed.data.groupId !== existing.groupId) {
+    return { error: "Expense not found" };
+  }
 
-  const { splits: splitInputs, splitMode, amount, date, ...rest } = parsed.data;
   try {
-    const total = new Decimal(amount);
-    const actorId = await getCurrentMemberId(existing.groupId);
-    const mappedInputs = splitInputs.map((s) => ({ ...s, isLocked: s.isLocked ?? false }));
-    const splitResults =
-      splitMode === "PERCENTAGE"
-        ? calculatePercentage(total, mappedInputs)
-        : calculateLock(total, mappedInputs);
+    const [prepared, actorId] = await Promise.all([
+      prepareExpenseWrite(existing.groupId, parsed.data),
+      getCurrentMemberId(existing.groupId),
+    ]);
+    if (!prepared.ok) return { error: prepared.error };
     const expense = await db.$transaction(async (tx) => {
       await tx.expenseSplit.deleteMany({ where: { expenseId } });
       const updated = await tx.expense.update({
         where: { id: expenseId },
         data: {
-          ...rest,
-          amount,
-          splitMode,
-          date: new Date(date),
-          splits: {
-            create: splitResults.map((s) => ({
-              userId: s.userId,
-              amount: s.amount.toString(),
-              isLocked: s.isLocked,
-            })),
-          },
+          ...expenseFields(parsed.data),
+          splits: { create: prepared.splitCreates },
         },
         include: {
           splits: { include: { user: { select: memberSelect } } },
@@ -235,9 +167,9 @@ export async function updateExpense(
       return updated;
     });
     revalidateGroupPages(existing.groupId);
-    return { data: serializeExpenseForResult(expense) };
+    return { data: { id: expense.id } };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Failed to update expense" };
+    return { error: toActionErrorMessage(e, "Failed to update expense", "updateExpense") };
   }
 }
 
@@ -330,7 +262,7 @@ export async function getMemberAuditLog(
   return { data: logs as unknown as ExpenseAuditLogEntry[] };
 }
 
-export async function revertExpense(auditLogId: string): Promise<ActionResult<Expense>> {
+export async function revertExpense(auditLogId: string): Promise<ActionResult<ExpenseRef>> {
   const logEntry = await db.expenseAuditLog.findUnique({
     where: { id: auditLogId },
   });
@@ -395,7 +327,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
         return created;
       });
       revalidateGroupPages(logEntry.groupId);
-      return { data: serializeExpenseForResult(expense) };
+      return { data: { id: expense.id } };
     }
 
     // UPDATED — apply the `from` side of the delta
@@ -459,8 +391,8 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
     });
 
     revalidateGroupPages(logEntry.groupId);
-    return { data: serializeExpenseForResult(expense) };
+    return { data: { id: expense.id } };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Failed to revert expense" };
+    return { error: toActionErrorMessage(e, "Failed to revert expense", "revertExpense") };
   }
 }

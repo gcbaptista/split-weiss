@@ -2,13 +2,13 @@ import { AlertTriangle } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { getGroupExpensesForCalculation } from "@/app/actions/expense.actions";
-import { getGroupSettlementHistory } from "@/app/actions/settlement.actions";
 import { SettlementPairs } from "@/components/settlements/settlement-pairs";
 import { EmptyState } from "@/components/shared/empty-state";
 import { calculateBalances } from "@/lib/balances/calculator";
 import { simplifyDebts } from "@/lib/balances/simplifier";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
+import { getGroupExpensesForCalculation } from "@/lib/data/expenses";
+import { getGroupSettlementHistory } from "@/lib/data/settlements";
 import { getAuthorizedGroup } from "@/lib/group-access";
 
 interface PageProps {

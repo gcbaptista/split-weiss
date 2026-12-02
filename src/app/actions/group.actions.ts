@@ -20,7 +20,6 @@ import {
   verifyGroupPasswordSchema,
 } from "@/lib/validations/group.schema";
 import type { ActionResult } from "@/types/api";
-import type { Group } from "@/types/database";
 
 async function ensureDeviceToken(): Promise<string> {
   const existing = await getDeviceTokenFromCookies();
@@ -41,7 +40,7 @@ async function trustCurrentDeviceForGroup(groupId: string, memberId?: string) {
   }
 }
 
-export async function createGroup(formData: unknown): Promise<ActionResult<Group>> {
+export async function createGroup(formData: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = createGroupSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
   try {
@@ -69,7 +68,8 @@ export async function createGroup(formData: unknown): Promise<ActionResult<Group
 
     revalidatePath("/");
     revalidatePath("/groups");
-    return { data: group };
+    // Only the id goes back to the browser — never the row (it has passwordHash).
+    return { data: { id: group.id } };
   } catch (error) {
     console.error("createGroup failed", error);
     return { error: "Failed to create group" };
@@ -79,7 +79,7 @@ export async function createGroup(formData: unknown): Promise<ActionResult<Group
 export async function updateGroup(
   groupId: string,
   formData: unknown
-): Promise<ActionResult<Group>> {
+): Promise<ActionResult<{ id: string }>> {
   const parsed = updateGroupSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
 
@@ -143,7 +143,7 @@ export async function updateGroup(
 
     revalidatePath(`/groups/${groupId}`);
     revalidatePath("/groups");
-    return { data: group };
+    return { data: { id: group.id } };
   } catch (e) {
     console.error("updateGroup failed", e);
     return { error: "Failed to update group" };

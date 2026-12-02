@@ -263,7 +263,10 @@
     "title": "Grupo no encontrado",
     "description": "Este grupo puede haber sido eliminado, o el enlace puede ser incorrecto.",
     "backToGroups": "Volver a grupos",
-    "createNewGroup": "Crear un nuevo grupo"
+    "createNewGroup": "Crear un nuevo grupo",
+    "pageTitle": "Página no encontrada",
+    "pageDescription": "La página que buscas no existe.",
+    "goHome": "Ir al inicio"
   },
   "audit": {
     "created": "Creado",

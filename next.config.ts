@@ -4,12 +4,14 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Content-Security-Policy: Next.js App Router requires 'unsafe-inline' for script-src and
-// style-src because it inlines JSON payloads and critical CSS during hydration. The Frankfurter
-// exchange-rate API is called server-side only; client fetches go to /api/exchange-rates on the
-// same origin, so connect-src 'self' is sufficient.
+// style-src because it inlines JSON payloads and critical CSS during hydration. Exchange rates
+// are fetched server-side only, so the browser only talks to this origin. WebSockets are only
+// needed for dev hot reload, so they're allowed in development only.
 //
 // HSTS is intentionally omitted here — it must only be served over HTTPS, and Vercel already
 // sets it at the edge. Including it in Next.js config would break local HTTP dev.
+const isDev = process.env.NODE_ENV !== "production";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -22,7 +24,10 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:",
-      "connect-src 'self' ws: wss:",
+      isDev ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
       "font-src 'self'",
       "frame-ancestors 'none'",
     ].join("; "),

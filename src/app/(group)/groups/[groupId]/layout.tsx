@@ -1,4 +1,5 @@
 import { ChevronLeft } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -18,6 +19,18 @@ import { getRecentGroupIds } from "@/lib/recent-groups";
 interface GroupLayoutProps {
   children: React.ReactNode;
   params: Promise<{ groupId: string }>;
+}
+
+/** Group pages are private links: titled with the group's name, never indexed. */
+export async function generateMetadata({
+  params,
+}: Pick<GroupLayoutProps, "params">): Promise<Metadata> {
+  const { groupId } = await params;
+  const access = await getGroupRequestAccess(groupId);
+  return {
+    title: access.status === "authorized" ? access.group.name : undefined,
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function GroupLayout({ children, params }: GroupLayoutProps) {

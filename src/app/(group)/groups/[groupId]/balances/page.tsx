@@ -3,13 +3,13 @@ import { AlertTriangle } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { getGroupExpensesForBreakdown } from "@/app/actions/expense.actions";
-import { getGroupSettlementsForBreakdown } from "@/app/actions/settlement.actions";
 import { BalanceBreakdown } from "@/components/groups/balance-breakdown";
 import { EmptyState } from "@/components/shared/empty-state";
 import { calculateBalances } from "@/lib/balances/calculator";
 import { convert } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
+import { getGroupExpensesForBreakdown } from "@/lib/data/expenses";
+import { getGroupSettlementsForBreakdown } from "@/lib/data/settlements";
 import { getAuthorizedGroup } from "@/lib/group-access";
 import type { ExchangeRates } from "@/types/currency";
 

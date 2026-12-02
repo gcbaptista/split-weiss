@@ -73,7 +73,7 @@ export const canAccessGroup = cache(async (groupId: string): Promise<boolean> =>
 
 export const getGroupRequestAccess = cache(async (groupId: string): Promise<GroupRequestAccess> => {
   // Fetch the full group in parallel with the access check instead of after it.
-  const [status, group] = await Promise.all([
+  const [status, groupRow] = await Promise.all([
     getGroupAccessStatus(groupId),
     db.group.findUnique({
       where: { id: groupId },
@@ -94,7 +94,9 @@ export const getGroupRequestAccess = cache(async (groupId: string): Promise<Grou
   if (status === "not-found") return { status };
   if (status === "locked") return { status };
 
-  if (!group) return { status: "not-found" };
+  if (!groupRow) return { status: "not-found" };
+  const { passwordHash, ...rest } = groupRow;
+  const group: GroupWithMembers = { ...rest, hasPassword: passwordHash !== null };
 
   if (status === "needs-identity") {
     return { status: "needs-identity", group };

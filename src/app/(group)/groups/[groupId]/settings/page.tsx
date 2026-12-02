@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -8,6 +7,7 @@ import { GroupShare } from "@/components/groups/group-share";
 import { MemberList } from "@/components/groups/member-list";
 import { ResetIdentityButton } from "@/components/groups/reset-identity-button";
 import { getAuthorizedGroup, getCurrentMemberId } from "@/lib/group-access";
+import { getSiteUrl } from "@/lib/site-url";
 
 interface PageProps {
   params: Promise<{ groupId: string }>;
@@ -15,10 +15,7 @@ interface PageProps {
 
 export default async function GroupSettingsPage({ params }: PageProps) {
   const { groupId } = await params;
-  const headersList = await headers();
-  const host = headersList.get("host") ?? "localhost:3000";
-  const proto = headersList.get("x-forwarded-proto") ?? "https";
-  const groupUrl = `${proto}://${host}/groups/${groupId}`;
+  const groupUrl = `${getSiteUrl()}/groups/${groupId}`;
 
   const [group, currentMemberId, t] = await Promise.all([
     getAuthorizedGroup(groupId),
@@ -33,7 +30,7 @@ export default async function GroupSettingsPage({ params }: PageProps) {
       <section>
         <h2 className="mb-1 font-semibold">{t("shareGroup")}</h2>
         <p className="mb-3 text-sm text-muted-foreground">{t("shareGroupDescription")}</p>
-        <GroupShare groupName={group.name} groupUrl={groupUrl} hasPassword={!!group.passwordHash} />
+        <GroupShare groupName={group.name} groupUrl={groupUrl} hasPassword={group.hasPassword} />
       </section>
 
       <section>
@@ -50,7 +47,7 @@ export default async function GroupSettingsPage({ params }: PageProps) {
       <section>
         <h2 className="mb-1 font-semibold">{t("passwordProtection")}</h2>
         <p className="mb-3 text-sm text-muted-foreground">{t("passwordProtectionDescription")}</p>
-        <GroupPasswordSettings groupId={groupId} hasPassword={!!group.passwordHash} />
+        <GroupPasswordSettings groupId={groupId} hasPassword={group.hasPassword} />
       </section>
 
       <section>

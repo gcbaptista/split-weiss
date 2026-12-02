@@ -65,13 +65,17 @@ export async function renameMember(
   }
 
   try {
-    const actorId = await getCurrentMemberId(groupId);
-    const old = await db.groupMember.findUnique({
-      where: { id: memberId },
-      select: { name: true },
-    });
+    const [actorId, old] = await Promise.all([
+      getCurrentMemberId(groupId),
+      // Scoped to the group: a member id from another group is "not found".
+      db.groupMember.findUnique({
+        where: { groupId_id: { groupId, id: memberId } },
+        select: { name: true },
+      }),
+    ]);
+    if (!old) return { error: "Member not found in this group" };
     await db.groupMember.update({
-      where: { id: memberId },
+      where: { groupId_id: { groupId, id: memberId } },
       data: { name: trimmed },
     });
     await db.groupAuditLog.create({
@@ -121,11 +125,14 @@ export async function removeMember(groupId: string, memberId: string): Promise<A
       }
 
       const member = await tx.groupMember.findUnique({
-        where: { id: memberId },
+        where: { groupId_id: { groupId, id: memberId } },
         select: { name: true },
       });
+      if (!member) {
+        return { error: "Member not found in this group" } as const;
+      }
       await tx.groupMember.delete({
-        where: { id: memberId },
+        where: { groupId_id: { groupId, id: memberId } },
       });
       const actorId = await getCurrentMemberId(groupId);
       await tx.groupAuditLog.create({
@@ -133,7 +140,7 @@ export async function removeMember(groupId: string, memberId: string): Promise<A
           groupId,
           actorId,
           action: "MEMBER_REMOVED",
-          details: { memberId, name: member?.name },
+          details: { memberId, name: member.name },
         },
       });
 

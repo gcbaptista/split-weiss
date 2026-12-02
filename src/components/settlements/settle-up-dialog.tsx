@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, todayLocalDate } from "@/lib/utils";
 
 interface DebtForDialog {
   fromUserId: string;
@@ -49,7 +49,7 @@ export function SettleUpDialog({
       toUserId: debt.toUserId,
       amount: debt.amount.toString(),
       currency,
-      date: new Date().toISOString().split("T")[0],
+      date: todayLocalDate(),
       note: note || undefined,
     });
     setSubmitting(false);

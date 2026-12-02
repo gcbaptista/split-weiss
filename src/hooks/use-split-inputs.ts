@@ -19,6 +19,30 @@ interface UseSplitInputsOptions {
   genericErrorMessage: string;
 }
 
+/**
+ * Percentage-mode expenses saved before percentages were persisted only have
+ * amounts. Derive percentages from them (2 decimals, last one absorbs the
+ * rounding so they sum to exactly 100) so editing them still works.
+ */
+function derivePercentages(expense?: ExpenseWithSplitsClient): Map<string, string> {
+  const result = new Map<string, string>();
+  if (!expense || expense.splitMode !== "PERCENTAGE") return result;
+  if (expense.splits.every((s) => s.percentage != null)) return result;
+  const total = new Decimal(expense.amount);
+  if (total.isZero() || expense.splits.length === 0) return result;
+
+  let assigned = new Decimal(0);
+  expense.splits.forEach((s, i) => {
+    const pct =
+      i === expense.splits.length - 1
+        ? new Decimal(100).minus(assigned)
+        : new Decimal(s.amount).div(total).mul(100).toDecimalPlaces(2);
+    assigned = assigned.plus(pct);
+    result.set(s.userId, pct.toString());
+  });
+  return result;
+}
+
 export function useSplitInputs({
   members,
   initialExpense,
@@ -29,18 +53,19 @@ export function useSplitInputs({
     (initialExpense?.splitMode as SplitMode) ?? "LOCK"
   );
 
-  const [splitInputs, setSplitInputs] = useState<SplitInputState[]>(() =>
-    members.map((m) => {
+  const [splitInputs, setSplitInputs] = useState<SplitInputState[]>(() => {
+    const derivedPercentages = derivePercentages(initialExpense);
+    return members.map((m) => {
       const s = initialExpense?.splits.find((sp) => sp.userId === m.id);
       return {
         userId: m.id,
         amount: s?.amount ?? "",
-        percentage: s?.percentage ?? "",
+        percentage: s?.percentage ?? derivedPercentages.get(m.id) ?? "",
         isLocked: s?.isLocked ?? false,
         isIncluded: initialExpense ? s !== undefined : true,
       };
-    })
-  );
+    });
+  });
 
   function handleModeChange(newMode: SplitMode) {
     if (newMode === "PERCENTAGE") {

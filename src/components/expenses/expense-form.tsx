@@ -27,6 +27,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useGroupContext } from "@/contexts/group-context";
 import { useSplitInputs } from "@/hooks/use-split-inputs";
+import { todayLocalDate } from "@/lib/utils";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
 import type { ExpenseWithSplitsClient, SplitMode } from "@/types/database";
 
@@ -77,7 +78,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       payerId: initialExpense?.payerId ?? defaultPayerId,
       date: initialExpense?.date
         ? new Date(initialExpense.date).toISOString().slice(0, 10)
-        : new Date().toISOString().slice(0, 10),
+        : todayLocalDate(),
       splits: [],
     },
   });
@@ -94,9 +95,12 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       toast.error(splitError ?? t("invalidSplit"));
       return;
     }
+    // The server recomputes the split from these inputs, so it needs the
+    // percentages in PERCENTAGE mode (not just the derived amounts).
     const splitData = splits.map((s) => ({
       userId: s.userId,
-      amount: s.amount.toString(),
+      amount: s.amount.toFixed(2),
+      percentage: s.percentage?.toString(),
       isLocked: s.isLocked,
     }));
     const payload = { ...data, currency, splitMode, splits: splitData };
