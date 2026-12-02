@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import type { ExchangeRates } from "@/types/currency";
 
+import { isRatesCacheFresh, RATES_CACHE_TTL_MS } from "./cache-freshness";
 import { withEuroPegs } from "./euro-pegs";
 
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours; upstream updates daily
 const BASE_URL = "https://api.frankfurter.dev/v2";
 
 // ── Request deduplication ──────────────────────────────────────────
@@ -14,7 +14,7 @@ const inflight = new Map<string, Promise<ExchangeRates>>();
 // ── Helpers ────────────────────────────────────────────────────────
 
 function isCacheFresh(cached: { fetchedAt: Date }, date: string): boolean {
-  return date !== "latest" || Date.now() - cached.fetchedAt.getTime() < CACHE_TTL_MS;
+  return isRatesCacheFresh(cached.fetchedAt, date);
 }
 
 function toExchangeRates(base: string, date: string, rates: Record<string, number>): ExchangeRates {
@@ -44,7 +44,7 @@ function parseV2Response(
 
 async function _doFetchLatest(base: string): Promise<ExchangeRates> {
   const res = await fetch(`${BASE_URL}/rates?base=${base}`, {
-    next: { revalidate: CACHE_TTL_MS / 1000 },
+    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
   });
   if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
 
@@ -82,7 +82,7 @@ async function _doFetchLatest(base: string): Promise<ExchangeRates> {
 
 async function _doFetchDate(base: string, date: string): Promise<ExchangeRates> {
   const res = await fetch(`${BASE_URL}/rates?base=${base}&date=${date}`, {
-    next: { revalidate: CACHE_TTL_MS / 1000 },
+    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
   });
   if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
 
@@ -141,7 +141,7 @@ async function fetchAndCacheRange(
   neededDates: string[]
 ): Promise<Map<string, ExchangeRates>> {
   const res = await fetch(`${BASE_URL}/rates?base=${base}&from=${fromDate}&to=${toDate}`, {
-    next: { revalidate: CACHE_TTL_MS / 1000 },
+    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
   });
   if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
 
