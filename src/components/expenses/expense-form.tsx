@@ -95,8 +95,6 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       toast.error(splitError ?? t("invalidSplit"));
       return;
     }
-    // The server recomputes the split from these inputs, so it needs the
-    // percentages in PERCENTAGE mode (not just the derived amounts).
     const splitData = splits.map((s) => ({
       userId: s.userId,
       amount: s.amount.toFixed(2),

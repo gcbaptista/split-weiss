@@ -5,11 +5,7 @@ import { UserFacingError } from "@/lib/errors";
 import type { SplitInput, SplitResult } from "./index";
 import { seededShuffle } from "./index";
 
-/**
- * Split `total` by each input's percentage. Percentages must be present, in
- * [0, 100] and sum to exactly 100; rounding pennies are then distributed
- * deterministically. Throws on invalid input.
- */
+/** Percentages must sum to exactly 100; leftover pennies are distributed deterministically. */
 export function calculatePercentage(total: Decimal | string, inputs: SplitInput[]): SplitResult[] {
   const t = new Decimal(total);
   if (inputs.length === 0) throw new UserFacingError("Include at least one person");

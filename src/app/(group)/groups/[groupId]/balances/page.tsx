@@ -99,8 +99,6 @@ export default async function BalancesPage({ params }: PageProps) {
     staleDates.length > 0 ||
     !hasAllRates([...expenses, ...settlements], groupCurrency, ratesByDate);
 
-  // Only ship the rates the client actually needs: the currencies this group
-  // uses, for the dates it has, instead of ~30 currencies for every date.
   const usedCurrencies = new Set([
     groupCurrency,
     ...expenses.map((e) => e.currency),

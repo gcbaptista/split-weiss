@@ -69,7 +69,6 @@ export async function createGroup(formData: unknown): Promise<ActionResult<{ id:
 
     revalidatePath("/");
     revalidatePath("/groups");
-    // Only the id goes back to the browser — never the row (it has passwordHash).
     return { data: { id: group.id } };
   } catch (error) {
     console.error("createGroup failed", error);
@@ -119,9 +118,7 @@ export async function updateGroup(
       },
     });
 
-    // If currency changed, pre-fetch exchange rates after the response is sent
-    // so pages load fast on the next visit. after() keeps the serverless
-    // function alive until this finishes; a bare floating promise may be killed.
+    // Pre-fetch rates for the new currency after the response is sent.
     if (old?.currency && group.currency !== old.currency) {
       const newCurrency = group.currency;
       after(async () => {
@@ -220,9 +217,7 @@ export async function updateGroupPassword(
       data: { passwordHash },
     });
 
-    // Setting or changing the password signs out every other device. Removing
-    // it leaves everyone's access and identity alone, and this device always
-    // keeps who it is.
+    // Setting a password signs out every other device; this one keeps its identity.
     if (passwordHash) {
       const deviceToken = await ensureDeviceToken();
       await db.deviceAccess.deleteMany({
@@ -266,10 +261,8 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
   }
 }
 
-// The identity picker is shown to devices in the "needs-identity" state, which
-// canAccessGroup() allows. A device that hasn't unlocked a password-protected
-// group is "locked" and must be refused here: these actions create the
-// DeviceAccess row that the password check relies on.
+// These create the DeviceAccess row the password check relies on, so a "locked"
+// device must be refused. The picker runs as "needs-identity", which is allowed.
 export async function identifyAsMember(groupId: string, memberId: string): Promise<ActionResult> {
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
@@ -297,7 +290,6 @@ export async function identifyAsMember(groupId: string, memberId: string): Promi
   return { data: undefined };
 }
 
-// Same access rule as identifyAsMember.
 export async function addAndIdentifyAsMember(groupId: string, name: string): Promise<ActionResult> {
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };

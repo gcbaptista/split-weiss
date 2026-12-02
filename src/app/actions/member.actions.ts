@@ -67,7 +67,6 @@ export async function renameMember(
   try {
     const [actorId, old] = await Promise.all([
       getCurrentMemberId(groupId),
-      // Scoped to the group: a member id from another group is "not found".
       db.groupMember.findUnique({
         where: { groupId_id: { groupId, id: memberId } },
         select: { name: true },

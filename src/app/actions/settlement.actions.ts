@@ -10,12 +10,12 @@ import type { ActionResult } from "@/types/api";
 export async function createSettlement(formData: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = createSettlementSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
-  const { groupId, date, ...rest } = parsed.data;
+  const { groupId, fromUserId, toUserId, amount, currency, note, date } = parsed.data;
 
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
-  if (!(await areGroupMembers(groupId, [rest.fromUserId, rest.toUserId]))) {
+  if (!(await areGroupMembers(groupId, [fromUserId, toUserId]))) {
     return { error: "Both people must be members of this group" };
   }
 
@@ -25,11 +25,11 @@ export async function createSettlement(formData: unknown): Promise<ActionResult<
       const created = await tx.settlement.create({
         data: {
           groupId,
-          fromUserId: rest.fromUserId,
-          toUserId: rest.toUserId,
-          amount: rest.amount,
-          currency: rest.currency,
-          note: rest.note,
+          fromUserId,
+          toUserId,
+          amount,
+          currency,
+          note,
           date: new Date(date),
         },
         select: { id: true },
@@ -41,10 +41,10 @@ export async function createSettlement(formData: unknown): Promise<ActionResult<
           action: "SETTLEMENT_CREATED",
           details: {
             settlementId: created.id,
-            fromUserId: rest.fromUserId,
-            toUserId: rest.toUserId,
-            amount: rest.amount,
-            currency: rest.currency,
+            fromUserId,
+            toUserId,
+            amount,
+            currency,
           },
         },
       });

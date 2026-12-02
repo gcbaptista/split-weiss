@@ -1,8 +1,4 @@
-/**
- * An error whose message is safe and meant to be shown to the user (e.g. an
- * invalid split). Anything else is treated as internal: logged on the server
- * and replaced with a generic message, so database/driver details never leak.
- */
+/** An error whose message is safe to show the user. Anything else is logged and replaced. */
 export class UserFacingError extends Error {
   constructor(message: string) {
     super(message);
@@ -10,7 +6,6 @@ export class UserFacingError extends Error {
   }
 }
 
-/** Message to return from a server action for an unknown thrown value. */
 export function toActionErrorMessage(error: unknown, fallback: string, context: string): string {
   if (error instanceof UserFacingError) return error.message;
   console.error(`${context} failed`, error);

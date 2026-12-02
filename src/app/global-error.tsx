@@ -9,11 +9,7 @@ interface GlobalErrorProps {
   reset: () => void;
 }
 
-/**
- * Last-resort error UI for errors thrown in the root layout. It replaces the
- * whole document, so it can't rely on the root layout's providers (i18n,
- * theme) and keeps its copy plain.
- */
+// Replaces the root layout, so no i18n or theme providers are available here.
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
     console.error(error);

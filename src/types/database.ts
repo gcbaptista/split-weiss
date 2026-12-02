@@ -12,7 +12,6 @@ export type { ExchangeRateCache, Expense, ExpenseSplit, Group, GroupMember, Sett
 
 export type MemberSummary = Pick<GroupMember, "id" | "name">;
 
-/** Group as loaded for pages. Never carries the password hash — only whether one is set. */
 export type GroupWithMembers = Pick<Group, "id" | "name" | "emoji" | "currency"> & {
   hasPassword: boolean;
   members: MemberSummary[];

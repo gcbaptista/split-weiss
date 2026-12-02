@@ -42,7 +42,7 @@ describe("calculatePercentage", () => {
     ).toThrow(/add up to 100/);
   });
 
-  it("rejects missing percentages (the old bug: percentages weren't sent)", () => {
+  it("rejects missing percentages", () => {
     expect(() =>
       calculatePercentage("100", [{ userId: "a" }, { userId: "b", percentage: "100" }])
     ).toThrow(/filled in/);

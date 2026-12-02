@@ -4,9 +4,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Content-Security-Policy: Next.js App Router requires 'unsafe-inline' for script-src and
-// style-src because it inlines JSON payloads and critical CSS during hydration. Exchange rates
-// are fetched server-side only, so the browser only talks to this origin. WebSockets are only
-// needed for dev hot reload, so they're allowed in development only.
+// style-src because it inlines JSON payloads and critical CSS during hydration. The browser
+// only talks to this origin; WebSockets are for dev hot reload only.
 //
 // HSTS is intentionally omitted here — it must only be served over HTTPS, and Vercel already
 // sets it at the edge. Including it in Next.js config would break local HTTP dev.

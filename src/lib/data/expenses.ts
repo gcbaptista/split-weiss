@@ -5,9 +5,6 @@ import { canAccessGroup } from "@/lib/group-access";
 import { memberSelect } from "@/lib/prisma-selects";
 import type { ExpenseBreakdownClient, ExpenseWithSplitsClient } from "@/types/database";
 
-// Data Access Layer for expenses: server-only reads used by Server Components.
-// Kept out of "use server" files so they aren't exposed as public endpoints.
-
 export async function getGroupExpenses(groupId: string): Promise<ExpenseWithSplitsClient[]> {
   if (!(await canAccessGroup(groupId))) {
     return [];

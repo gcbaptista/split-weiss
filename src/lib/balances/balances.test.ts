@@ -1,6 +1,8 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 
+import { hasAllRates } from "@/lib/currency/converter";
+
 import { calculateBalances } from "./calculator";
 import { simplifyDebts } from "./simplifier";
 
@@ -57,8 +59,7 @@ describe("calculateBalances + simplifyDebts", () => {
 });
 
 describe("hasAllRates", () => {
-  it("flags a currency with no rate instead of letting it convert 1:1", async () => {
-    const { hasAllRates } = await import("@/lib/currency/converter");
+  it("flags a currency with no rate", () => {
     expect(hasAllRates([{ date: day, currency: "USD" }], "EUR", rates)).toBe(true);
     expect(hasAllRates([{ date: day, currency: "EUR" }], "EUR", new Map())).toBe(true);
     expect(hasAllRates([{ date: day, currency: "RUB" }], "EUR", rates)).toBe(false);

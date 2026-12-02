@@ -72,7 +72,6 @@ export const canAccessGroup = cache(async (groupId: string): Promise<boolean> =>
 });
 
 export const getGroupRequestAccess = cache(async (groupId: string): Promise<GroupRequestAccess> => {
-  // Fetch the full group in parallel with the access check instead of after it.
   const [status, groupRow] = await Promise.all([
     getGroupAccessStatus(groupId),
     db.group.findUnique({

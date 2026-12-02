@@ -18,11 +18,7 @@ export function convert(
   return new Decimal(amount).div(fromRate).mul(toRate);
 }
 
-/**
- * Whether every (date, currency) pair can actually be converted to `groupCurrency`.
- * convert() falls back to a 1:1 rate when a currency is missing from the
- * rates, so callers use this to warn instead of silently showing wrong totals.
- */
+/** convert() silently uses 1:1 for a missing rate; use this to detect that and warn. */
 export function hasAllRates(
   items: { date: Date; currency: string }[],
   groupCurrency: string,

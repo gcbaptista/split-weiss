@@ -20,9 +20,8 @@ interface UseSplitInputsOptions {
 }
 
 /**
- * Percentage-mode expenses saved before percentages were persisted only have
- * amounts. Derive percentages from them (2 decimals, last one absorbs the
- * rounding so they sum to exactly 100) so editing them still works.
+ * For percentage expenses stored without percentages: derive them from the
+ * amounts so they can be edited. The last one absorbs the rounding.
  */
 function derivePercentages(expense?: ExpenseWithSplitsClient): Map<string, string> {
   const result = new Map<string, string>();

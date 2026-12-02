@@ -16,7 +16,7 @@ import type { ExpenseAuditLogEntry, ExpenseSplitSnapshot } from "@/types/audit";
 
 type ExpenseRef = { id: string };
 
-/** The expense columns a client may set — written explicitly, never spread. */
+/** The expense columns a client may set. */
 function expenseFields(data: CreateExpenseInput) {
   return {
     title: data.title,
@@ -41,7 +41,6 @@ async function resolveOriginalExpenseId(expenseId: string): Promise<string> {
   return linked?.originalExpenseId ?? expenseId;
 }
 
-/** Split row to recreate from an audit snapshot (percentage kept when present). */
 function splitFromSnapshot(s: ExpenseSplitSnapshot) {
   return {
     userId: s.userId,
@@ -148,8 +147,7 @@ export async function updateExpense(
   if (!(await canAccessGroup(existing.groupId))) {
     return { error: "Can't access this group" };
   }
-  // An expense can't be moved to another group: the submitted groupId must
-  // match, and it is never written.
+  // Never move an expense between groups.
   if (parsed.data.groupId !== existing.groupId) {
     return { error: "Expense not found" };
   }
@@ -250,8 +248,7 @@ export async function deleteExpense(
 export async function getExpenseAuditLog(
   expenseId: string
 ): Promise<ActionResult<ExpenseAuditLogEntry[]>> {
-  // A restored expense has a new id; its audit entries point to it through
-  // expenseId but keep the original id, which groups the whole history.
+  // Match either id: a restored expense has a new one (see resolveOriginalExpenseId).
   const firstLog = await db.expenseAuditLog.findFirst({
     where: { OR: [{ originalExpenseId: expenseId }, { expenseId }] },
     select: { groupId: true, originalExpenseId: true },
@@ -367,8 +364,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
       return { data: { id: expense.id } };
     }
 
-    // UPDATED — apply the `from` side of the delta. A restored expense has a
-    // new id, which the audit entry tracks in expenseId.
+    // UPDATED: apply the `from` side of the delta.
     const delta = snapshot.delta;
     const existing = await db.expense.findFirst({
       where: { id: logEntry.expenseId ?? logEntry.originalExpenseId, groupId: logEntry.groupId },
@@ -379,8 +375,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
     });
     if (!existing) return { error: "Expense no longer exists" };
 
-    // The expense may have been edited since: only revert if the result is
-    // still consistent (splits add up to the amount, people still in group).
+    // Later edits can make an old delta inconsistent with the current row.
     const finalAmount = new Decimal(delta.amount?.from ?? existing.amount.toString());
     const finalSplits = delta.splits
       ? delta.splits.from.map((s) => ({ userId: s.userId, amount: s.amount }))

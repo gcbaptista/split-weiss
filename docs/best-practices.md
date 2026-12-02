@@ -118,6 +118,14 @@ Also:
 - Use descriptive names with auxiliary verbs for booleans (`isLoading`, `hasPassword`).
 - Add JSDoc to non-obvious functions and comments for complex logic (why, not what).
 
+## Comments
+
+- A comment says something relevant about the code as it is now: a non-obvious reason, constraint
+  or gotcha. Leave it out if the code already says it.
+- Don't justify alternatives that were considered, or mention what used to be there ("instead of
+  …", "no longer …", "the old bug …"). History belongs in commit messages and PR descriptions.
+- Keep comments short: one or two lines. Test names describe the behaviour, not a comparison.
+
 ## React and components
 
 - Organize by feature: `components/<feature>/`, `lib/<domain>/`, `hooks/`, `types/`. Directories

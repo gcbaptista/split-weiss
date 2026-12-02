@@ -17,7 +17,7 @@ const baseExpense = {
 };
 
 describe("positiveAmountSchema", () => {
-  it("rounds converted amounts to 2 decimals instead of rejecting them", () => {
+  it("rounds converted amounts to 2 decimals", () => {
     expect(positiveAmountSchema.parse("12.345678")).toBe("12.35");
     expect(positiveAmountSchema.parse("12.")).toBe("12.00");
   });
@@ -36,6 +36,9 @@ describe("createExpenseSchema", () => {
 
   it("rejects bad dates, unsupported currencies and duplicate split users", () => {
     expect(createExpenseSchema.safeParse({ ...baseExpense, date: "yesterday" }).success).toBe(
+      false
+    );
+    expect(createExpenseSchema.safeParse({ ...baseExpense, date: "2026-02-31" }).success).toBe(
       false
     );
     expect(createExpenseSchema.safeParse({ ...baseExpense, currency: "XYZ" }).success).toBe(false);

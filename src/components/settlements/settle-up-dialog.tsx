@@ -60,10 +60,8 @@ export function SettleUpDialog({
     toast.success(t("settlementRecorded"));
     setNote("");
     onOpenChange(false);
-    // Hide this pair's "Settle up" button immediately, in case the refreshed
-    // server-computed debt list hasn't been applied yet — otherwise it would
-    // still show as outstanding, inviting a second (duplicate) settlement.
-    // (The fresh page comes back with the action response via revalidatePath.)
+    // Hide this pair's button now so it can't be settled twice before the
+    // refreshed debt list arrives.
     onSettled?.();
   }
 

@@ -5,8 +5,6 @@ import { canAccessGroup } from "@/lib/group-access";
 import { memberSelect } from "@/lib/prisma-selects";
 import type { SettlementBreakdownClient } from "@/types/database";
 
-// Data Access Layer for settlements: server-only reads used by Server Components.
-
 export async function getGroupSettlementHistory(groupId: string) {
   if (!(await canAccessGroup(groupId))) {
     return [];

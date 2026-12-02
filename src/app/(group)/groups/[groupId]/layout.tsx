@@ -21,7 +21,6 @@ interface GroupLayoutProps {
   params: Promise<{ groupId: string }>;
 }
 
-/** Group pages are private links: titled with the group's name, never indexed. */
 export async function generateMetadata({
   params,
 }: Pick<GroupLayoutProps, "params">): Promise<Metadata> {
