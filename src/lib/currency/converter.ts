@@ -17,3 +17,18 @@ export function convert(
   // Triangulate: amount / fromRate * toRate
   return new Decimal(amount).div(fromRate).mul(toRate);
 }
+
+/** convert() silently uses 1:1 for a missing rate; use this to detect that and warn. */
+export function hasAllRates(
+  items: { date: Date; currency: string }[],
+  groupCurrency: string,
+  ratesByDate: Map<string, ExchangeRates>
+): boolean {
+  return items.every((item) => {
+    if (item.currency === groupCurrency) return true;
+    const rates =
+      ratesByDate.get(item.date.toISOString().slice(0, 10)) ?? ratesByDate.get("latest");
+    if (!rates) return false;
+    return item.currency === rates.base || typeof rates.rates[item.currency] === "number";
+  });
+}

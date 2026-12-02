@@ -263,7 +263,10 @@
     "title": "Gruppe nicht gefunden",
     "description": "Diese Gruppe wurde möglicherweise gelöscht, oder der Link ist falsch.",
     "backToGroups": "Zurück zu Gruppen",
-    "createNewGroup": "Neue Gruppe erstellen"
+    "createNewGroup": "Neue Gruppe erstellen",
+    "pageTitle": "Seite nicht gefunden",
+    "pageDescription": "Die gesuchte Seite existiert nicht.",
+    "goHome": "Zur Startseite"
   },
   "audit": {
     "created": "Erstellt",

@@ -1,7 +1,6 @@
 "use client";
 
 import { UserPlus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +20,6 @@ interface GroupIdentityPickerProps {
 export function GroupIdentityPicker({ groupId, members }: GroupIdentityPickerProps) {
   const t = useTranslations("identity");
   const tc = useTranslations("common");
-  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showNewMember, setShowNewMember] = useState(false);
   const [newName, setNewName] = useState("");
@@ -35,7 +33,6 @@ export function GroupIdentityPicker({ groupId, members }: GroupIdentityPickerPro
         setIsSubmitting(false);
         return;
       }
-      router.refresh();
     } catch {
       toast.error(tc("somethingWentWrong"));
       setIsSubmitting(false);
@@ -53,7 +50,6 @@ export function GroupIdentityPicker({ groupId, members }: GroupIdentityPickerPro
         setIsSubmitting(false);
         return;
       }
-      router.refresh();
     } catch {
       toast.error(tc("somethingWentWrong"));
       setIsSubmitting(false);

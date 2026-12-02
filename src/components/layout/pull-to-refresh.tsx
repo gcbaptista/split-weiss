@@ -16,8 +16,6 @@ export function PullToRefresh() {
   const startY = useRef(0);
 
   useEffect(() => {
-    // Listeners are registered once; gesture state lives in refs so we don't
-    // tear down and re-add them on every touchmove.
     function onTouchStart(e: TouchEvent) {
       if (window.scrollY > 0 || !e.touches[0]) return;
       startY.current = e.touches[0].clientY;

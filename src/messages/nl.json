@@ -263,7 +263,10 @@
     "title": "Groep niet gevonden",
     "description": "Deze groep is mogelijk verwijderd, of de link is onjuist.",
     "backToGroups": "Terug naar groepen",
-    "createNewGroup": "Nieuwe groep aanmaken"
+    "createNewGroup": "Nieuwe groep aanmaken",
+    "pageTitle": "Pagina niet gevonden",
+    "pageDescription": "De pagina die je zoekt bestaat niet.",
+    "goHome": "Naar de startpagina"
   },
   "audit": {
     "created": "Aangemaakt",

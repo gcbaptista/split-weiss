@@ -11,6 +11,8 @@ export interface SplitResult {
   userId: string;
   amount: Decimal;
   isLocked: boolean;
+  /** Only set in PERCENTAGE mode. */
+  percentage?: Decimal;
 }
 
 /**

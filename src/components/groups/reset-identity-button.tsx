@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +14,6 @@ interface ResetIdentityButtonProps {
 
 export function ResetIdentityButton({ groupId, currentMemberName }: ResetIdentityButtonProps) {
   const t = useTranslations("settings");
-  const router = useRouter();
   const [resetting, setResetting] = useState(false);
 
   async function handleReset() {
@@ -26,7 +24,6 @@ export function ResetIdentityButton({ groupId, currentMemberName }: ResetIdentit
       setResetting(false);
     } else {
       toast.success(t("identityReset"));
-      router.refresh();
     }
   }
 

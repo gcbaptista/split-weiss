@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -49,7 +48,6 @@ export function GroupSettingsForm({
 }: GroupSettingsFormProps) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
-  const router = useRouter();
   const [name, setName] = useState(initialName);
   const [emoji, setEmoji] = useState<string | null>(initialEmoji);
   const [currency, setCurrency] = useState(initialCurrency);
@@ -65,7 +63,6 @@ export function GroupSettingsForm({
       toast.error(result.error);
     } else {
       toast.success(t("changesSaved"));
-      router.refresh();
     }
   }
 

@@ -263,7 +263,10 @@
     "title": "Groupe introuvable",
     "description": "Ce groupe a peut-être été supprimé, ou le lien est peut-être incorrect.",
     "backToGroups": "Retour aux groupes",
-    "createNewGroup": "Créer un nouveau groupe"
+    "createNewGroup": "Créer un nouveau groupe",
+    "pageTitle": "Page introuvable",
+    "pageDescription": "La page que vous cherchez n'existe pas.",
+    "goHome": "Retour à l'accueil"
   },
   "audit": {
     "created": "Créé",
