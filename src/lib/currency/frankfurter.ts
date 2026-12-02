@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import type { ExchangeRates } from "@/types/currency";
 
+import { withEuroPegs } from "./euro-pegs";
+
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours; upstream updates daily
 const BASE_URL = "https://api.frankfurter.dev/v2";
 
@@ -16,7 +18,7 @@ function isCacheFresh(cached: { fetchedAt: Date }, date: string): boolean {
 }
 
 function toExchangeRates(base: string, date: string, rates: Record<string, number>): ExchangeRates {
-  return { base, date, rates };
+  return { base, date, rates: withEuroPegs(base, rates) };
 }
 
 /**
