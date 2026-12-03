@@ -162,7 +162,13 @@
     "foreignCurrencyWarning": "Andere valuta dan de groep — zorg dat de datum klopt, want de wisselkoersen zijn daarop gebaseerd.",
     "excludeFromBalances": "Niet verdelen",
     "excludeFromBalancesHint": "Staat in de lijst, maar heeft geen invloed op de saldo's.",
-    "notSplit": "Niet verdeeld"
+    "notSplit": "Niet verdeeld",
+    "memberAmountLabel": "Bedrag voor {name}",
+    "memberPercentageLabel": "Percentage voor {name}",
+    "lockAmount": "Bedrag vergrendelen",
+    "unlockAmount": "Bedrag ontgrendelen",
+    "lockPercentage": "Percentage vergrendelen",
+    "unlockPercentage": "Percentage ontgrendelen"
   },
   "balances": {
     "tabLabel": "Saldi",

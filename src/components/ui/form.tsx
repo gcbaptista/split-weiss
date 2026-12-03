@@ -35,37 +35,62 @@ function FormField<
   );
 }
 
+const FormItemContext = React.createContext<{ id: string }>({ id: "" });
+
 function useFormField() {
   const fieldContext = React.useContext(FormFieldContext);
+  const { id } = React.useContext(FormItemContext);
   const { getFieldState, formState } = useFormContext();
   const fieldState = getFieldState(fieldContext.name, formState);
 
   return {
     name: fieldContext.name,
+    formItemId: `${id}-item`,
+    formMessageId: `${id}-message`,
     ...fieldState,
   };
 }
 
 function FormItem({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="form-item" className={cn("grid gap-2", className)} {...props} />;
+  const id = React.useId();
+  return (
+    <FormItemContext.Provider value={{ id }}>
+      <div data-slot="form-item" className={cn("grid gap-2", className)} {...props} />
+    </FormItemContext.Provider>
+  );
 }
 
 function FormLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
-  const { error, name } = useFormField();
-  return <Label className={cn(error && "text-destructive", className)} htmlFor={name} {...props} />;
+  const { error, formItemId } = useFormField();
+  return (
+    <Label className={cn(error && "text-destructive", className)} htmlFor={formItemId} {...props} />
+  );
 }
 
-function FormControl({ ...props }: React.ComponentProps<"div">) {
-  const { error } = useFormField();
-  return <div data-slot="form-control" data-invalid={error ? "true" : undefined} {...props} />;
+/** Gives its single child the id the label points to, plus invalid/description ARIA state. */
+function FormControl({ children, ...props }: React.ComponentProps<"div">) {
+  const { error, formItemId, formMessageId } = useFormField();
+  const child = React.Children.only(children);
+  return (
+    <div data-slot="form-control" data-invalid={error ? "true" : undefined} {...props}>
+      {React.isValidElement<Record<string, unknown>>(child)
+        ? React.cloneElement(child, {
+            id: formItemId,
+            "aria-invalid": error ? true : undefined,
+            "aria-describedby": error ? formMessageId : undefined,
+          })
+        : child}
+    </div>
+  );
 }
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
-  const { error } = useFormField();
+  const { error, formMessageId } = useFormField();
   const body = error?.message;
   if (!body) return null;
   return (
     <p
+      id={formMessageId}
       data-slot="form-message"
       className={cn("text-[0.8rem] text-destructive", className)}
       {...props}
