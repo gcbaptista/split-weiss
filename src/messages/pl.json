@@ -162,7 +162,13 @@
     "foreignCurrencyWarning": "Inna waluta niż grupa — upewnij się, że data jest prawidłowa, ponieważ kursy wymiany są na niej oparte.",
     "excludeFromBalances": "Nie dziel",
     "excludeFromBalancesHint": "Widoczny na liście, ale nie wpływa na salda.",
-    "notSplit": "Niepodzielony"
+    "notSplit": "Niepodzielony",
+    "memberAmountLabel": "Kwota dla {name}",
+    "memberPercentageLabel": "Procent dla {name}",
+    "lockAmount": "Zablokuj kwotę",
+    "unlockAmount": "Odblokuj kwotę",
+    "lockPercentage": "Zablokuj procent",
+    "unlockPercentage": "Odblokuj procent"
   },
   "balances": {
     "tabLabel": "Salda",

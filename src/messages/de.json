@@ -162,7 +162,13 @@
     "foreignCurrencyWarning": "Andere Währung als die Gruppe — stelle sicher, dass das Datum stimmt, da die Wechselkurse darauf basieren.",
     "excludeFromBalances": "Nicht aufteilen",
     "excludeFromBalancesHint": "Erscheint in der Liste, wirkt sich aber nicht auf die Salden aus.",
-    "notSplit": "Nicht aufgeteilt"
+    "notSplit": "Nicht aufgeteilt",
+    "memberAmountLabel": "Betrag für {name}",
+    "memberPercentageLabel": "Prozentsatz für {name}",
+    "lockAmount": "Betrag sperren",
+    "unlockAmount": "Betrag entsperren",
+    "lockPercentage": "Prozentsatz sperren",
+    "unlockPercentage": "Prozentsatz entsperren"
   },
   "balances": {
     "tabLabel": "Salden",

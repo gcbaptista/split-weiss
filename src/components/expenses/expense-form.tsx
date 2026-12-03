@@ -118,20 +118,29 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
             </FormItem>
           )}
         />
-        <FormItem>
-          <FormLabel>{t("amount")}</FormLabel>
-          <AmountInput
-            value={watchAmount}
-            onChange={(v) => form.setValue("amount", v)}
-            currency={currency}
-            onCurrencyChange={setCurrency}
-          />
-          {currency !== groupCurrency && (
-            <p className="text-xs text-yellow-700 dark:text-yellow-300">
-              ⚠️ {t("foreignCurrencyWarning")}
-            </p>
+        <FormField
+          control={form.control}
+          name="amount"
+          render={() => (
+            <FormItem>
+              <FormLabel>{t("amount")}</FormLabel>
+              <FormControl>
+                <AmountInput
+                  value={watchAmount}
+                  onChange={(v) => form.setValue("amount", v)}
+                  currency={currency}
+                  onCurrencyChange={setCurrency}
+                />
+              </FormControl>
+              {currency !== groupCurrency && (
+                <p className="text-xs text-yellow-700 dark:text-yellow-300">
+                  ⚠️ {t("foreignCurrencyWarning")}
+                </p>
+              )}
+              <FormMessage />
+            </FormItem>
           )}
-        </FormItem>
+        />
         <FormField
           control={form.control}
           name="date"
