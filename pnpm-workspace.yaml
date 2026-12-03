@@ -6,3 +6,10 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+
+# Patched releases for transitive build/CLI dependencies (Prisma CLI, Next's build tooling).
+overrides:
+  browserslist: ^4.28.7
+  cross-spawn: ^7.1.0
+  effect: ^3.22.1
+  fast-uri: ^3.1.9
