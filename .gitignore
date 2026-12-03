@@ -49,3 +49,7 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# local data exports and one-off scripts that touch real data
+/scripts/
+*.export.json
