@@ -162,7 +162,13 @@
     "foreignCurrencyWarning": "Different currency than the group — make sure the date is accurate, as exchange rates are based on it.",
     "excludeFromBalances": "Don't split",
     "excludeFromBalancesHint": "Shown in the list, but doesn't affect balances.",
-    "notSplit": "Not split"
+    "notSplit": "Not split",
+    "memberAmountLabel": "Amount for {name}",
+    "memberPercentageLabel": "Percentage for {name}",
+    "lockAmount": "Lock amount",
+    "unlockAmount": "Unlock amount",
+    "lockPercentage": "Lock percentage",
+    "unlockPercentage": "Unlock percentage"
   },
   "balances": {
     "tabLabel": "Balances",

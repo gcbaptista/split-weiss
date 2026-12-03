@@ -162,7 +162,13 @@
     "foreignCurrencyWarning": "Devise différente de celle du groupe — vérifie que la date est correcte, car les taux de change en dépendent.",
     "excludeFromBalances": "Ne pas partager",
     "excludeFromBalancesHint": "Apparaît dans la liste, mais n'affecte pas les soldes.",
-    "notSplit": "Non partagée"
+    "notSplit": "Non partagée",
+    "memberAmountLabel": "Montant pour {name}",
+    "memberPercentageLabel": "Pourcentage pour {name}",
+    "lockAmount": "Verrouiller le montant",
+    "unlockAmount": "Déverrouiller le montant",
+    "lockPercentage": "Verrouiller le pourcentage",
+    "unlockPercentage": "Déverrouiller le pourcentage"
   },
   "balances": {
     "tabLabel": "Soldes",

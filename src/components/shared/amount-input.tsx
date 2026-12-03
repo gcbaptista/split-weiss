@@ -5,7 +5,10 @@ import { sanitizeDecimalInput } from "@/lib/utils";
 
 import { CurrencySelect } from "./currency-select";
 
-interface AmountInputProps {
+interface AmountInputProps extends Pick<
+  React.ComponentProps<"input">,
+  "id" | "aria-invalid" | "aria-describedby"
+> {
   value: string;
   onChange: (v: string) => void;
   currency: string;
@@ -19,6 +22,7 @@ export function AmountInput({
   currency,
   onCurrencyChange,
   placeholder = "0.00",
+  ...inputProps
 }: AmountInputProps) {
   const symbol = CURRENCY_SYMBOLS[currency];
 
@@ -35,6 +39,7 @@ export function AmountInput({
           </span>
         )}
         <Input
+          {...inputProps}
           type="text"
           inputMode="decimal"
           value={value}

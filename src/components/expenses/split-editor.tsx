@@ -159,6 +159,7 @@ export function SplitEditor({
                     type="text"
                     inputMode="decimal"
                     placeholder="0"
+                    aria-label={t("memberPercentageLabel", { name: m.name })}
                     disabled={!isIncluded}
                     value={input.percentage}
                     onChange={(e) => handlePercentageChange(i, e.target.value)}
@@ -169,6 +170,7 @@ export function SplitEditor({
                     type="text"
                     inputMode="decimal"
                     placeholder="0.00"
+                    aria-label={t("memberAmountLabel", { name: m.name })}
                     disabled={!isIncluded}
                     value={isLocked ? input.amount : (computedAmount?.toFixed(2) ?? "")}
                     onChange={(e) => handleAmountChange(i, e.target.value)}
@@ -186,12 +188,8 @@ export function SplitEditor({
                 className="shrink-0 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30 transition-colors"
                 aria-label={
                   isLocked
-                    ? isPercentage
-                      ? "Unlock percentage"
-                      : "Unlock amount"
-                    : isPercentage
-                      ? "Lock percentage"
-                      : "Lock amount"
+                    ? t(isPercentage ? "unlockPercentage" : "unlockAmount")
+                    : t(isPercentage ? "lockPercentage" : "lockAmount")
                 }
               >
                 {isLocked ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}

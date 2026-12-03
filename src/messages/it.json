@@ -162,7 +162,13 @@
     "foreignCurrencyWarning": "Valuta diversa da quella del gruppo — assicurati che la data sia corretta, poiché i tassi di cambio si basano su di essa.",
     "excludeFromBalances": "Non dividere",
     "excludeFromBalancesHint": "Appare nell'elenco, ma non influisce sui saldi.",
-    "notSplit": "Non divisa"
+    "notSplit": "Non divisa",
+    "memberAmountLabel": "Importo per {name}",
+    "memberPercentageLabel": "Percentuale per {name}",
+    "lockAmount": "Blocca importo",
+    "unlockAmount": "Sblocca importo",
+    "lockPercentage": "Blocca percentuale",
+    "unlockPercentage": "Sblocca percentuale"
   },
   "balances": {
     "tabLabel": "Saldi",

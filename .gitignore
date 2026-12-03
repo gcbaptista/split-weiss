@@ -53,3 +53,7 @@ next-env.d.ts
 # local data exports and one-off scripts that touch real data
 /scripts/
 *.export.json
+
+# playwright
+/test-results/
+/playwright-report/
