@@ -11,6 +11,8 @@ export interface ExpenseStateSnapshot {
   amount: string;
   currency: string;
   splitMode: "PERCENTAGE" | "LOCK";
+  /** Absent in snapshots written before this field existed */
+  excludeFromBalances?: boolean;
   date: string;
   payerId: string;
   payerName: string;
@@ -29,6 +31,7 @@ export interface ExpenseDelta {
   amount?: FieldChange;
   currency?: FieldChange;
   splitMode?: FieldChange;
+  excludeFromBalances?: FieldChange<boolean>;
   date?: FieldChange;
   payerId?: FieldChange;
   payerName?: FieldChange;

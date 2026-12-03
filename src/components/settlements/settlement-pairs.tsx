@@ -1,7 +1,6 @@
 "use client";
 import Decimal from "decimal.js";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -46,7 +45,6 @@ export function SettlementPairs({ debts, settlements }: SettlementPairsProps) {
   } = useGroupContext();
   const t = useTranslations("settlements");
   const tc = useTranslations("common");
-  const router = useRouter();
   const [expandedPairs, setExpandedPairs] = useState<Set<string>>(new Set());
   const [selectedDebt, setSelectedDebt] = useState<DebtItem | null>(null);
   // Pairs just settled locally, hidden as outstanding until the server-computed
@@ -180,14 +178,11 @@ export function SettlementPairs({ debts, settlements }: SettlementPairsProps) {
               return next;
             });
             toast.success(tc("restored"));
-            router.refresh();
           }
         },
       },
       duration: 5000,
     });
-
-    router.refresh();
   }
 
   return (

@@ -1,4 +1,5 @@
 import { ChevronLeft } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -13,18 +14,31 @@ import { RecentGroupTracker } from "@/components/groups/recent-group-tracker";
 import { IosInstallPrompt } from "@/components/layout/ios-install-prompt";
 import { GroupProvider } from "@/contexts/group-context";
 import { getGroupRequestAccess } from "@/lib/group-access";
+import { getRecentGroupIds } from "@/lib/recent-groups";
 
 interface GroupLayoutProps {
   children: React.ReactNode;
   params: Promise<{ groupId: string }>;
 }
 
+export async function generateMetadata({
+  params,
+}: Pick<GroupLayoutProps, "params">): Promise<Metadata> {
+  const { groupId } = await params;
+  const access = await getGroupRequestAccess(groupId);
+  return {
+    title: access.status === "authorized" ? access.group.name : undefined,
+    robots: { index: false, follow: false },
+  };
+}
+
 export default async function GroupLayout({ children, params }: GroupLayoutProps) {
   const { groupId } = await params;
-  const [access, t, tGroups] = await Promise.all([
+  const [access, t, tGroups, recentGroupIds] = await Promise.all([
     getGroupRequestAccess(groupId),
     getTranslations("common"),
     getTranslations("groups"),
+    getRecentGroupIds(),
   ]);
 
   if (access.status === "not-found") return <GroupNotFoundState />;
@@ -47,7 +61,9 @@ export default async function GroupLayout({ children, params }: GroupLayoutProps
       defaultPayerId={defaultPayerId}
     >
       <div>
-        <RecentGroupTracker groupId={groupId} />
+        {/* Updating the cookie from a server action makes Next re-render the whole
+            route, so only do it when this group isn't already the most recent. */}
+        {recentGroupIds[0] !== groupId && <RecentGroupTracker groupId={groupId} />}
 
         <div className="sticky top-0 z-10 -mx-4 bg-background px-4 pb-0 pt-1 md:-mx-6 md:px-6">
           <Link

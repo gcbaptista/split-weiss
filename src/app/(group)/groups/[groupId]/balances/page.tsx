@@ -3,13 +3,13 @@ import { AlertTriangle } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { getGroupExpensesForBreakdown } from "@/app/actions/expense.actions";
-import { getGroupSettlementsForBreakdown } from "@/app/actions/settlement.actions";
 import { BalanceBreakdown } from "@/components/groups/balance-breakdown";
 import { EmptyState } from "@/components/shared/empty-state";
 import { calculateBalances } from "@/lib/balances/calculator";
-import { convert } from "@/lib/currency/converter";
+import { convert, hasAllRates } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
+import { getGroupExpensesForBreakdown } from "@/lib/data/expenses";
+import { getGroupSettlementsForBreakdown } from "@/lib/data/settlements";
 import { getAuthorizedGroup } from "@/lib/group-access";
 import type { ExchangeRates } from "@/types/currency";
 
@@ -95,7 +95,26 @@ export default async function BalancesPage({ params }: PageProps) {
     userId: balance.userId,
     netAmount: balance.netAmount.toString(),
   }));
-  const hasStaleRates = staleDates.length > 0;
+  const hasStaleRates =
+    staleDates.length > 0 ||
+    !hasAllRates([...expenses, ...settlements], groupCurrency, ratesByDate);
+
+  const usedCurrencies = new Set([
+    groupCurrency,
+    ...expenses.map((e) => e.currency),
+    ...settlements.map((s) => s.currency),
+  ]);
+  const ratesForClient = Object.fromEntries(
+    [...ratesByDate].map(([date, r]) => [
+      date,
+      {
+        ...r,
+        rates: Object.fromEntries(
+          Object.entries(r.rates).filter(([currency]) => usedCurrencies.has(currency))
+        ),
+      },
+    ])
+  );
 
   return (
     <div className="space-y-6">
@@ -112,7 +131,7 @@ export default async function BalancesPage({ params }: PageProps) {
         settlements={settlements}
         memberSpend={memberSpend}
         grandTotal={grandTotal.toString()}
-        ratesByDate={Object.fromEntries(ratesByDate)}
+        ratesByDate={ratesForClient}
       />
     </div>
   );

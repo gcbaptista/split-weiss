@@ -1,13 +1,20 @@
 import { z } from "zod";
 
-export const createSettlementSchema = z.object({
-  groupId: z.string(),
-  fromUserId: z.string(),
-  toUserId: z.string(),
-  amount: z.string().refine((v) => parseFloat(v) > 0, "Must be positive"),
-  currency: z.string().length(3),
-  date: z.string(),
-  note: z.string().optional(),
-});
+import { currencySchema, dateStringSchema, idSchema, positiveAmountSchema } from "./common";
+
+export const createSettlementSchema = z
+  .object({
+    groupId: idSchema,
+    fromUserId: idSchema,
+    toUserId: idSchema,
+    amount: positiveAmountSchema,
+    currency: currencySchema,
+    date: dateStringSchema,
+    note: z.string().trim().max(500).optional(),
+  })
+  .refine((s) => s.fromUserId !== s.toUserId, {
+    message: "Can't settle with yourself",
+    path: ["toUserId"],
+  });
 
 export type CreateSettlementInput = z.infer<typeof createSettlementSchema>;

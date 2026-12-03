@@ -1,6 +1,5 @@
 "use client";
 import { Check, History, MoreVertical, Pencil, Trash2, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -35,7 +34,6 @@ export function MemberList() {
   const [editName, setEditName] = useState("");
   const [auditMember, setAuditMember] = useState<MemberSummary | null>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
 
   async function handleAdd() {
     setAdding(true);
@@ -76,7 +74,6 @@ export function MemberList() {
     }
     setEditingId(null);
     toast.success(t("nameUpdated"));
-    router.refresh();
   }
 
   return (
@@ -118,6 +115,7 @@ export function MemberList() {
                   className="h-8 w-8"
                   onClick={() => handleRename(m.id)}
                   disabled={!editName.trim()}
+                  aria-label={tc("save")}
                 >
                   <Check className="h-4 w-4" />
                 </Button>
@@ -126,6 +124,7 @@ export function MemberList() {
                   size="icon"
                   className="h-8 w-8"
                   onClick={() => setEditingId(null)}
+                  aria-label={tc("cancel")}
                 >
                   <X className="h-4 w-4" />
                 </Button>

@@ -1,5 +1,7 @@
 import Decimal from "decimal.js";
 
+import { UserFacingError } from "@/lib/errors";
+
 import type { SplitInput, SplitResult } from "./index";
 import { seededShuffle } from "./index";
 
@@ -11,26 +13,39 @@ import { seededShuffle } from "./index";
  */
 export function calculateLock(total: Decimal | string, inputs: SplitInput[]): SplitResult[] {
   const t = new Decimal(total);
+  if (inputs.length === 0) throw new UserFacingError("Include at least one person");
+  for (const i of inputs) {
+    if (!i.isLocked) continue;
+    const raw = i.amount?.trim() || "0";
+    if (Number.isNaN(Number(raw)) || new Decimal(raw).isNegative()) {
+      throw new UserFacingError("Amounts can't be negative");
+    }
+  }
   const locked = inputs.filter((i) => i.isLocked);
   const unlocked = inputs.filter((i) => !i.isLocked);
 
-  const lockedSum = locked.reduce((s, i) => s.plus(new Decimal(i.amount ?? "0")), new Decimal(0));
+  const lockedSum = locked.reduce(
+    (s, i) => s.plus(new Decimal(i.amount?.trim() || "0").toDecimalPlaces(2)),
+    new Decimal(0)
+  );
 
   if (lockedSum.greaterThan(t)) {
-    throw new Error(`Locked amounts (${lockedSum.toFixed(2)}) exceed total (${t.toFixed(2)})`);
+    throw new UserFacingError(
+      `Locked amounts (${lockedSum.toFixed(2)}) exceed total (${t.toFixed(2)})`
+    );
   }
 
   const remaining = t.minus(lockedSum);
 
   const lockedResults: SplitResult[] = locked.map((i) => ({
     userId: i.userId,
-    amount: new Decimal(i.amount ?? "0"),
+    amount: new Decimal(i.amount?.trim() || "0").toDecimalPlaces(2),
     isLocked: true,
   }));
 
   if (unlocked.length === 0) {
     if (!remaining.toDecimalPlaces(2).isZero()) {
-      throw new Error("No unlocked participants to distribute remainder");
+      throw new UserFacingError("No unlocked participants to distribute remainder");
     }
     return lockedResults;
   }

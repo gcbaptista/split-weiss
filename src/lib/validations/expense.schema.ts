@@ -1,22 +1,37 @@
 import { z } from "zod";
 
+import {
+  currencySchema,
+  dateStringSchema,
+  idSchema,
+  nonNegativeAmountSchema,
+  percentageSchema,
+  positiveAmountSchema,
+} from "./common";
+
 export const splitEntrySchema = z.object({
-  userId: z.string(),
-  amount: z.string().optional(),
-  percentage: z.string().optional(),
+  userId: idSchema,
+  amount: nonNegativeAmountSchema.optional(),
+  percentage: percentageSchema.optional(),
   isLocked: z.boolean().optional(),
 });
 
-export const createExpenseSchema = z.object({
-  groupId: z.string(),
-  title: z.string().min(1).max(200),
-  amount: z.string().refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0, "Must be positive"),
-  currency: z.string().length(3),
-  splitMode: z.enum(["PERCENTAGE", "LOCK"]),
-  payerId: z.string(),
-  date: z.string().min(1, "Date is required"),
-  splits: z.array(splitEntrySchema),
-});
+export const createExpenseSchema = z
+  .object({
+    groupId: idSchema,
+    title: z.string().trim().min(1).max(200),
+    amount: positiveAmountSchema,
+    currency: currencySchema,
+    splitMode: z.enum(["PERCENTAGE", "LOCK"]),
+    excludeFromBalances: z.boolean(),
+    payerId: idSchema,
+    date: dateStringSchema,
+    splits: z.array(splitEntrySchema).max(200),
+  })
+  .refine((e) => new Set(e.splits.map((s) => s.userId)).size === e.splits.length, {
+    message: "Each person can only appear once in the split",
+    path: ["splits"],
+  });
 
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type SplitEntryInput = z.infer<typeof splitEntrySchema>;

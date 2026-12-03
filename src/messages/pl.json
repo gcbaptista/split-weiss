@@ -159,7 +159,10 @@
     "saveChanges": "Zapisz zmiany",
     "expenseUpdated": "Wydatek zaktualizowany!",
     "expenseAdded": "Wydatek dodany!",
-    "foreignCurrencyWarning": "Inna waluta niż grupa — upewnij się, że data jest prawidłowa, ponieważ kursy wymiany są na niej oparte."
+    "foreignCurrencyWarning": "Inna waluta niż grupa — upewnij się, że data jest prawidłowa, ponieważ kursy wymiany są na niej oparte.",
+    "excludeFromBalances": "Nie dziel",
+    "excludeFromBalancesHint": "Widoczny na liście, ale nie wpływa na salda.",
+    "notSplit": "Niepodzielony"
   },
   "balances": {
     "tabLabel": "Salda",
@@ -260,7 +263,10 @@
     "title": "Grupa nie znaleziona",
     "description": "Ta grupa mogła zostać usunięta lub link może być nieprawidłowy.",
     "backToGroups": "Wróć do grup",
-    "createNewGroup": "Utwórz nową grupę"
+    "createNewGroup": "Utwórz nową grupę",
+    "pageTitle": "Nie znaleziono strony",
+    "pageDescription": "Strona, której szukasz, nie istnieje.",
+    "goHome": "Strona główna"
   },
   "audit": {
     "created": "Utworzono",

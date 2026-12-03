@@ -2,15 +2,23 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Read [`docs/best-practices.md`](docs/best-practices.md) before changing code.** It holds the rules
+for server actions, data access, validation, money, database safety, Next.js, TypeScript, React and
+testing, and they take precedence over default habits.
+
+@docs/best-practices.md
+
 ## Commands
 
 ```bash
 pnpm dev       # Start development server
 pnpm build     # Production build
 pnpm lint      # Run ESLint
+pnpm test      # Run unit tests (Vitest, src/**/*.test.ts)
+pnpm typecheck # tsc --noEmit
 ```
 
-There are no test scripts configured. Database commands:
+Database commands:
 
 ```bash
 pnpm prisma db push        # Push schema.prisma directly to the database
@@ -24,9 +32,9 @@ pnpm prisma studio         # Open Prisma Studio GUI
 
 ### Stack
 
-- **Next.js 15** (App Router) — routing, server components, server actions
+- **Next.js 16** (App Router) — routing, server components, server actions
 - **No auth** — device-based identity via `DeviceAccess` (cookie-linked `deviceToken` → `GroupMember`)
-- **Prisma 6 + Neon PostgreSQL** — ORM with `@prisma/adapter-neon` for serverless
+- **Prisma 7 + Neon PostgreSQL** — ORM with `@prisma/adapter-neon` for serverless
 - **React Hook Form + Zod** — form state and validation
 - **Decimal.js** — precise arithmetic for all financial calculations (2 decimal places, ROUND_DOWN + deterministic remainder distribution)
 - **shadcn/ui + Tailwind CSS 4** — UI components
@@ -44,17 +52,20 @@ Group routes: `/groups/[groupId]` (expenses), `/groups/[groupId]/balances`, `/gr
 
 All mutations go through server actions in `src/app/actions/`. Each action:
 
-1. Calls `canAccessGroup()` to verify device access
-2. Validates input with a Zod schema from `src/lib/validations/`
-3. Performs the DB operation via Prisma
-4. Calls `revalidatePath()` to invalidate Next.js cache
-5. Returns `ActionResult<T>` — either `{ data }` or `{ error: string }`
+1. Validates input with a Zod schema from `src/lib/validations/`
+2. Calls `canAccessGroup()` to verify device access
+3. Verifies every client-supplied member id belongs to the group (`areGroupMembers()`), and scopes lookups by `groupId`
+4. Writes only explicitly listed fields (never spread client input into Prisma `data`)
+5. Calls `revalidatePath()` (via `revalidateGroupPages`) — the action response then carries the refreshed page, so clients must not also call `router.refresh()`
+6. Returns `ActionResult<T>` — either `{ data }` or `{ error: string }`. Return ids, not DB rows (rows can carry secrets like `passwordHash` and Prisma `Decimal`s). Only `UserFacingError` messages reach the user; anything else goes through `toActionErrorMessage()`.
+
+Server-only reads used by Server Components live in the Data Access Layer (`src/lib/data/`, `import "server-only"`), not in `"use server"` files — exports there become public endpoints.
 
 ### Financial Logic
 
 **Splitting** (`src/lib/splitting/`) — two modes:
 
-- `PERCENTAGE` — splits by percentage (must sum to 100)
+- `PERCENTAGE` — splits by percentage (must sum to exactly 100; percentages are sent by the client and persisted on `ExpenseSplit.percentage`)
 - `LOCK` — fixed amounts, remainder distributed equally among unlocked members
 
 Remainder pennies are distributed deterministically using a seeded xorshift32 PRNG (seeded by total + member IDs).

@@ -2,13 +2,14 @@ import { AlertTriangle } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { getGroupExpensesForCalculation } from "@/app/actions/expense.actions";
-import { getGroupSettlementHistory } from "@/app/actions/settlement.actions";
 import { SettlementPairs } from "@/components/settlements/settlement-pairs";
 import { EmptyState } from "@/components/shared/empty-state";
 import { calculateBalances } from "@/lib/balances/calculator";
 import { simplifyDebts } from "@/lib/balances/simplifier";
+import { hasAllRates } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
+import { getGroupExpensesForCalculation } from "@/lib/data/expenses";
+import { getGroupSettlementHistory } from "@/lib/data/settlements";
 import { getAuthorizedGroup } from "@/lib/group-access";
 
 interface PageProps {
@@ -40,7 +41,9 @@ export default async function SettlementsPage({ params }: PageProps) {
   const balances = calculateBalances(expenses, settlements, group.currency, ratesByDate);
   const debts = simplifyDebts(balances);
   const userMap = new Map(group.members.map((member) => [member.id, member]));
-  const hasStaleRates = staleDates.length > 0;
+  const hasStaleRates =
+    staleDates.length > 0 ||
+    !hasAllRates([...expenses, ...settlements], group.currency, ratesByDate);
 
   const debtsWithNames = debts.map((debt) => ({
     fromUserId: debt.fromUserId,

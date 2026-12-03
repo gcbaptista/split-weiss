@@ -159,7 +159,10 @@
     "saveChanges": "Enregistrer les modifications",
     "expenseUpdated": "Dépense mise à jour !",
     "expenseAdded": "Dépense ajoutée !",
-    "foreignCurrencyWarning": "Devise différente de celle du groupe — vérifie que la date est correcte, car les taux de change en dépendent."
+    "foreignCurrencyWarning": "Devise différente de celle du groupe — vérifie que la date est correcte, car les taux de change en dépendent.",
+    "excludeFromBalances": "Ne pas partager",
+    "excludeFromBalancesHint": "Apparaît dans la liste, mais n'affecte pas les soldes.",
+    "notSplit": "Non partagée"
   },
   "balances": {
     "tabLabel": "Soldes",
@@ -260,7 +263,10 @@
     "title": "Groupe introuvable",
     "description": "Ce groupe a peut-être été supprimé, ou le lien est peut-être incorrect.",
     "backToGroups": "Retour aux groupes",
-    "createNewGroup": "Créer un nouveau groupe"
+    "createNewGroup": "Créer un nouveau groupe",
+    "pageTitle": "Page introuvable",
+    "pageDescription": "La page que vous cherchez n'existe pas.",
+    "goHome": "Retour à l'accueil"
   },
   "audit": {
     "created": "Créé",

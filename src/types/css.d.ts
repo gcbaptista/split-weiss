@@ -1,4 +1,3 @@
-// Next.js ships a declaration for "*.module.css" but not for plain "*.css".
-// TypeScript 6 (TS2882) requires side-effect imports to resolve to a declared
-// module, so declare it here for `import "./globals.css"` in the root layout.
+// Next.js declares "*.module.css" but not plain "*.css", and TypeScript 6 (TS2882)
+// requires side-effect imports such as `import "./globals.css"` to resolve to a module.
 declare module "*.css";

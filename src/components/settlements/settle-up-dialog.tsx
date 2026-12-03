@@ -1,6 +1,5 @@
 "use client";
 import Decimal from "decimal.js";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, todayLocalDate } from "@/lib/utils";
 
 interface DebtForDialog {
   fromUserId: string;
@@ -38,7 +37,6 @@ export function SettleUpDialog({
   onSettled,
 }: SettleUpDialogProps) {
   const t = useTranslations("settlements");
-  const router = useRouter();
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -51,7 +49,7 @@ export function SettleUpDialog({
       toUserId: debt.toUserId,
       amount: debt.amount.toString(),
       currency,
-      date: new Date().toISOString().split("T")[0],
+      date: todayLocalDate(),
       note: note || undefined,
     });
     setSubmitting(false);
@@ -62,11 +60,9 @@ export function SettleUpDialog({
     toast.success(t("settlementRecorded"));
     setNote("");
     onOpenChange(false);
-    // Hide this pair's "Settle up" button immediately — router.refresh() is
-    // async and the stale server-computed debt list would otherwise still
-    // show it as outstanding, inviting a second (duplicate) settlement.
+    // Hide this pair's button now so it can't be settled twice before the
+    // refreshed debt list arrives.
     onSettled?.();
-    router.refresh();
   }
 
   if (!debt) return null;
