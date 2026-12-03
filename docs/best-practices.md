@@ -154,6 +154,6 @@ Also:
 - Unit tests sit next to the code as `*.test.ts` (Vitest). Any change to splitting, balances,
   conversion or validation needs a test.
 - Before pushing, run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. Pre-commit runs
-  format, lint and tests.
+  format, lint and tests. CI (`.github/workflows/ci.yml`) runs all of them on every PR and on `main`.
 - Before production, follow the checklist: Lighthouse in incognito, Core Web Vitals and bundle
   size for new dependencies.
