@@ -210,7 +210,7 @@ export function SettlementPairs({ debts, settlements }: SettlementPairsProps) {
               <div className="p-4 space-y-2 sm:flex sm:items-center sm:justify-between sm:space-y-0">
                 <div className="flex items-center gap-2 text-sm min-w-0">
                   {!isOutstanding && (
-                    <Check className="h-4 w-4 text-green-600 dark:text-green-400 shrink-0" />
+                    <Check className="h-4 w-4 text-green-800 dark:text-green-400 shrink-0" />
                   )}
                   <span
                     className={cn(
@@ -245,7 +245,7 @@ export function SettlementPairs({ debts, settlements }: SettlementPairsProps) {
                       </Button>
                     </>
                   ) : (
-                    <span className="text-xs text-green-600 dark:text-green-400 font-medium">
+                    <span className="text-xs text-green-800 dark:text-green-400 font-medium">
                       {t("settledUp")}
                     </span>
                   )}
@@ -285,7 +285,7 @@ export function SettlementPairs({ debts, settlements }: SettlementPairsProps) {
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-sm font-medium tabular-nums text-green-600 dark:text-green-400">
+                            <span className="text-sm font-medium tabular-nums text-green-800 dark:text-green-400">
                               {formatCurrency(s.amount.toString(), s.currency)}
                             </span>
                             <button

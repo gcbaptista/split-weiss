@@ -260,7 +260,10 @@
     "notIdentified": "Non identificato su questo dispositivo.",
     "switch": "Cambia",
     "resetting": "Ripristino...",
-    "identityReset": "Identità ripristinata — scegli chi sei."
+    "identityReset": "Identità ripristinata — scegli chi sei.",
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "qrCodeTitle": "Codice QR per unirsi a {name}"
   },
   "error": {
     "somethingWentWrong": "Qualcosa è andato storto",

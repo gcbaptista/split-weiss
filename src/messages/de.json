@@ -260,7 +260,10 @@
     "notIdentified": "Nicht auf diesem Gerät identifiziert.",
     "switch": "Wechseln",
     "resetting": "Wird zurückgesetzt...",
-    "identityReset": "Identität zurückgesetzt — wähle, wer du bist."
+    "identityReset": "Identität zurückgesetzt — wähle, wer du bist.",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort verbergen",
+    "qrCodeTitle": "QR-Code zum Beitreten von {name}"
   },
   "error": {
     "somethingWentWrong": "Etwas ist schiefgelaufen",

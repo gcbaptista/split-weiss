@@ -64,7 +64,7 @@ export function GroupPasswordSettings({
       <div className="flex items-center gap-2 text-sm">
         {hasPassword ? (
           <>
-            <Lock className="h-4 w-4 text-green-600 dark:text-green-400" />
+            <Lock className="h-4 w-4 text-green-800 dark:text-green-400" />
             <span className="font-medium">{t("passwordRequired")}</span>
           </>
         ) : (
@@ -92,6 +92,8 @@ export function GroupPasswordSettings({
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+            aria-pressed={showPassword}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

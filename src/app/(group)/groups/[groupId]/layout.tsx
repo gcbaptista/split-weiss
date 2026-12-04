@@ -27,7 +27,7 @@ export async function generateMetadata({
   const { groupId } = await params;
   const access = await getGroupRequestAccess(groupId);
   return {
-    title: access.status === "authorized" ? access.group.name : undefined,
+    ...(access.status === "authorized" && { title: access.group.name }),
     robots: { index: false, follow: false },
   };
 }

@@ -260,7 +260,10 @@
     "notIdentified": "Niet geïdentificeerd op dit apparaat.",
     "switch": "Wisselen",
     "resetting": "Resetten...",
-    "identityReset": "Identiteit gereset — kies wie je bent."
+    "identityReset": "Identiteit gereset — kies wie je bent.",
+    "showPassword": "Wachtwoord tonen",
+    "hidePassword": "Wachtwoord verbergen",
+    "qrCodeTitle": "QR-code om {name} te joinen"
   },
   "error": {
     "somethingWentWrong": "Er is iets misgegaan",
