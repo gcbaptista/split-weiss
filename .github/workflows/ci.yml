@@ -70,6 +70,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm prisma db push
+      - run: pnpm test:integration
       - run: pnpm build
       - run: pnpm test:e2e
 
