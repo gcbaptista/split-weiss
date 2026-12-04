@@ -23,7 +23,9 @@
     "member": "{count, plural, one {# member} other {# members}}",
     "expense": "{count, plural, one {# expense} other {# expenses}}",
     "transaction": "{count, plural, one {# transaction} other {# transactions}}",
-    "pastSettlement": "{count, plural, one {# past settlement} other {# past settlements}}"
+    "pastSettlement": "{count, plural, one {# past settlement} other {# past settlements}}",
+    "language": "Language",
+    "currency": "Currency"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -258,7 +260,10 @@
     "notIdentified": "Not identified on this device.",
     "switch": "Switch",
     "resetting": "Resetting...",
-    "identityReset": "Identity reset — pick who you are."
+    "identityReset": "Identity reset — pick who you are.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "qrCodeTitle": "QR code to join {name}"
   },
   "error": {
     "somethingWentWrong": "Something went wrong",

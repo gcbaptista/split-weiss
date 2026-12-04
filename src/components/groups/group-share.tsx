@@ -50,7 +50,12 @@ export function GroupShare({ groupName, groupUrl, hasPassword }: GroupShareProps
     <div className="space-y-4">
       {groupUrl && (
         <div className="flex justify-center rounded-lg border bg-white p-4">
-          <QRCodeSVG value={groupUrl} size={180} level="M" />
+          <QRCodeSVG
+            value={groupUrl}
+            size={180}
+            level="M"
+            title={t("qrCodeTitle", { name: groupName })}
+          />
         </div>
       )}
 

@@ -23,7 +23,9 @@
     "member": "{count, plural, one {# membro} other {# membri}}",
     "expense": "{count, plural, one {# spesa} other {# spese}}",
     "transaction": "{count, plural, one {# transazione} other {# transazioni}}",
-    "pastSettlement": "{count, plural, one {# saldo precedente} other {# saldi precedenti}}"
+    "pastSettlement": "{count, plural, one {# saldo precedente} other {# saldi precedenti}}",
+    "language": "Lingua",
+    "currency": "Valuta"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -258,7 +260,10 @@
     "notIdentified": "Non identificato su questo dispositivo.",
     "switch": "Cambia",
     "resetting": "Ripristino...",
-    "identityReset": "Identità ripristinata — scegli chi sei."
+    "identityReset": "Identità ripristinata — scegli chi sei.",
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "qrCodeTitle": "Codice QR per unirsi a {name}"
   },
   "error": {
     "somethingWentWrong": "Qualcosa è andato storto",
