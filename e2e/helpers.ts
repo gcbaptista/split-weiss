@@ -33,6 +33,8 @@ export async function openAddExpense(page: Page, groupPath: string) {
 
 /** Fails with the list of WCAG 2.1 A/AA violations axe finds on the current page. */
 export async function expectNoA11yViolations(page: Page, where: string) {
+  // Next streams metadata from async generateMetadata, so <title> can land after the content.
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
