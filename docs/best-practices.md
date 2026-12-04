@@ -153,6 +153,10 @@ Also:
 
 - Unit tests sit next to the code as `*.test.ts` (Vitest). Any change to splitting, balances,
   conversion or validation needs a test.
+- Integration tests (`src/**/*.int.test.ts`, `pnpm test:integration`) call server actions directly
+  against a real Postgres, with Next's request APIs mocked in `test/integration-setup.ts` and
+  `actAsDevice()` to act as different browsers. Every access or scoping rule in an action needs one:
+  these are attacks that skip the UI.
 - End-to-end tests (`e2e/*.spec.ts`, Playwright) drive the real UI against a production build and a
   throwaway Postgres (`DATABASE_ADAPTER=pg`). Cover user-visible flows that broke or could break:
   splits, settle-up, undo, access control. Select elements by role and accessible name, so a test

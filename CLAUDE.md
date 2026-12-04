@@ -15,6 +15,7 @@ pnpm dev       # Start development server
 pnpm build     # Production build
 pnpm lint      # Run ESLint
 pnpm test      # Run unit tests (Vitest, src/**/*.test.ts)
+pnpm test:integration # Server actions against a real Postgres; needs DATABASE_URL and DATABASE_ADAPTER=pg
 pnpm test:e2e  # Playwright E2E against `pnpm build` output; needs DATABASE_URL (plain Postgres) and DATABASE_ADAPTER=pg
 pnpm typecheck # tsc --noEmit
 ```
