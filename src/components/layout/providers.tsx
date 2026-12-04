@@ -1,4 +1,6 @@
 "use client";
+import "@/lib/zod-config";
+
 import type { AbstractIntlMessages } from "next-intl";
 import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";

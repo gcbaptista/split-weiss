@@ -23,7 +23,9 @@
     "member": "{count, plural, one {# membro} other {# membros}}",
     "expense": "{count, plural, one {# despesa} other {# despesas}}",
     "transaction": "{count, plural, one {# transação} other {# transações}}",
-    "pastSettlement": "{count, plural, one {# acerto anterior} other {# acertos anteriores}}"
+    "pastSettlement": "{count, plural, one {# acerto anterior} other {# acertos anteriores}}",
+    "language": "Idioma",
+    "currency": "Moeda"
   },
   "metadata": {
     "title": "SplitWeiss",

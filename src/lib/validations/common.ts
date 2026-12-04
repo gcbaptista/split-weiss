@@ -1,3 +1,5 @@
+import "@/lib/zod-config";
+
 import Decimal from "decimal.js";
 import { z } from "zod";
 
