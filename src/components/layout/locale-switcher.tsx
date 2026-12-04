@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 
 import { setLocale } from "@/app/actions/locale.actions";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 
 export function LocaleSwitcher() {
   const currentLocale = useLocale();
+  const t = useTranslations("common");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -26,6 +27,7 @@ export function LocaleSwitcher() {
     <Select value={currentLocale} onValueChange={handleSelect} disabled={isPending}>
       <SelectTrigger
         size="sm"
+        aria-label={t("language")}
         className="w-auto min-w-0 border-none shadow-none text-xs text-muted-foreground hover:text-foreground bg-transparent"
       >
         <SelectValue>{localeNames[currentLocale as Locale]}</SelectValue>

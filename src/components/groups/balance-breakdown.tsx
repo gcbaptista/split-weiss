@@ -198,7 +198,7 @@ export function BalanceBreakdown({
                 <span
                   className={cn(
                     "text-base font-semibold tabular-nums shrink-0",
-                    netValue > 0 && "text-green-600 dark:text-green-400",
+                    netValue > 0 && "text-green-800 dark:text-green-400",
                     netValue < 0 && "text-red-600 dark:text-red-400"
                   )}
                 >
@@ -256,7 +256,7 @@ export function BalanceBreakdown({
                                 <span
                                   className={cn(
                                     "text-sm font-semibold tabular-nums",
-                                    bal > 0.005 && "text-green-600 dark:text-green-400",
+                                    bal > 0.005 && "text-green-800 dark:text-green-400",
                                     bal < -0.005 && "text-red-600 dark:text-red-400"
                                   )}
                                 >
@@ -307,7 +307,7 @@ export function BalanceBreakdown({
                                 <span
                                   className={cn(
                                     "text-sm font-semibold tabular-nums",
-                                    bal > 0.005 && "text-green-600 dark:text-green-400",
+                                    bal > 0.005 && "text-green-800 dark:text-green-400",
                                     bal < -0.005 && "text-red-600 dark:text-red-400"
                                   )}
                                 >

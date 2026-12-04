@@ -73,7 +73,7 @@ export default async function LandingPage() {
             {features.map((f) => (
               <div key={f.title} className="rounded-xl border bg-card p-6 space-y-3">
                 <div className="text-4xl">{f.emoji}</div>
-                <h3 className="font-semibold">{f.title}</h3>
+                <h2 className="font-semibold">{f.title}</h2>
                 <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
               </div>
             ))}
