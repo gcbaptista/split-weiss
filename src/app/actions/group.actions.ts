@@ -71,6 +71,20 @@ export async function createGroup(formData: unknown): Promise<ActionResult<{ id:
   }
 }
 
+/** Warms the rates cache for a group's new currency. Best effort: pages fetch on demand anyway. */
+async function prefetchGroupRates(groupId: string, currency: string) {
+  try {
+    const select = { date: true, currency: true };
+    const [expenses, settlements] = await Promise.all([
+      db.expense.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
+      db.settlement.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
+    ]);
+    await fetchRatesMap(currency, rateDatesFor([...expenses, ...settlements], currency));
+  } catch {
+    // Ignored: the next page load fetches what is missing.
+  }
+}
+
 export async function updateGroup(
   groupId: string,
   formData: unknown
@@ -92,46 +106,35 @@ export async function updateGroup(
     }
     if (parsed.data.currency !== undefined) data.currency = parsed.data.currency;
 
-    const old = await db.group.findUnique({
-      where: { id: groupId },
-      select: { name: true, emoji: true, currency: true },
-    });
-    const group = await db.group.update({
-      where: { id: groupId },
-      data,
-      select: { id: true, name: true, emoji: true, currency: true },
-    });
-    const actorId = await getCurrentMemberId(groupId);
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "GROUP_UPDATED",
-        details: {
-          from: { name: old?.name, emoji: old?.emoji, currency: old?.currency },
-          to: { name: group.name, emoji: group.emoji, currency: group.currency },
+    const [old, actorId] = await Promise.all([
+      db.group.findUnique({
+        where: { id: groupId },
+        select: { name: true, emoji: true, currency: true },
+      }),
+      getCurrentMemberId(groupId),
+    ]);
+    const group = await db.$transaction(async (tx) => {
+      const updated = await tx.group.update({
+        where: { id: groupId },
+        data,
+        select: { id: true, name: true, emoji: true, currency: true },
+      });
+      await tx.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "GROUP_UPDATED",
+          details: {
+            from: { name: old?.name, emoji: old?.emoji, currency: old?.currency },
+            to: { name: updated.name, emoji: updated.emoji, currency: updated.currency },
+          },
         },
-      },
+      });
+      return updated;
     });
 
-    // Pre-fetch rates for the new currency after the response is sent.
     if (old?.currency && group.currency !== old.currency) {
-      const newCurrency = group.currency;
-      after(async () => {
-        try {
-          const select = { date: true, currency: true };
-          const [expenses, settlements] = await Promise.all([
-            db.expense.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
-            db.settlement.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
-          ]);
-          await fetchRatesMap(
-            newCurrency,
-            rateDatesFor([...expenses, ...settlements], newCurrency)
-          );
-        } catch {
-          // Best-effort — pages will fetch on demand if this fails
-        }
-      });
+      after(() => prefetchGroupRates(groupId, group.currency));
     }
 
     revalidateGroupPages(groupId);
@@ -194,30 +197,29 @@ export async function updateGroupPassword(
     const { password } = parsed.data;
     const passwordHash = password ? await hashPassword(password) : null;
 
-    const actorId = await getCurrentMemberId(groupId);
+    const [actorId, deviceToken] = await Promise.all([
+      getCurrentMemberId(groupId),
+      ensureDeviceToken(),
+    ]);
 
-    await db.group.update({
-      where: { id: groupId },
-      data: { passwordHash },
-    });
-
-    // Setting a password signs out every other device; this one keeps its identity.
-    if (passwordHash) {
-      const deviceToken = await ensureDeviceToken();
-      await db.deviceAccess.deleteMany({
-        where: { groupId, deviceToken: { not: deviceToken } },
+    await db.$transaction(async (tx) => {
+      await tx.group.update({ where: { id: groupId }, data: { passwordHash } });
+      // Setting a password signs out every other device; this one keeps its identity.
+      if (passwordHash) {
+        await tx.deviceAccess.deleteMany({
+          where: { groupId, deviceToken: { not: deviceToken } },
+        });
+      }
+      await tx.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "GROUP_PASSWORD_CHANGED",
+          details: { hasPassword: !!passwordHash },
+        },
       });
-      await trustCurrentDeviceForGroup(groupId); // upsert keeps this device's memberId
-    }
-
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "GROUP_PASSWORD_CHANGED",
-        details: { hasPassword: !!passwordHash },
-      },
     });
+    if (passwordHash) await trustCurrentDeviceForGroup(groupId); // upsert keeps its memberId
 
     revalidateGroupPages(groupId);
     return { data: { success: true } };
