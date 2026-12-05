@@ -172,7 +172,12 @@
     "lockAmount": "Betrag sperren",
     "unlockAmount": "Betrag entsperren",
     "lockPercentage": "Prozentsatz sperren",
-    "unlockPercentage": "Prozentsatz entsperren"
+    "unlockPercentage": "Prozentsatz entsperren",
+    "sortLabel": "Ausgaben sortieren",
+    "groupLabel": "Ausgaben gruppieren",
+    "filterByPayer": "Nach Zahler filtern",
+    "filterByParticipant": "Nach Teilnehmer filtern",
+    "filterByCurrency": "Nach Währung filtern"
   },
   "balances": {
     "tabLabel": "Salden",

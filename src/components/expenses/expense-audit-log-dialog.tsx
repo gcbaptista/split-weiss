@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
+import { formatCurrency, formatDateTime } from "@/lib/utils";
 import type { ExpenseAuditLogEntry, ExpenseDelta, ExpenseStateSnapshot } from "@/types/audit";
 
 interface Props {
@@ -97,8 +98,8 @@ function DeltaContent({ delta }: { delta: ExpenseDelta }) {
       {delta.date && (
         <DiffRow
           label={ta("dateLabel")}
-          before={formatDate(delta.date.from)}
-          after={formatDate(delta.date.to)}
+          before={formatDay(delta.date.from)}
+          after={formatDay(delta.date.to)}
         />
       )}
       {delta.splits && (

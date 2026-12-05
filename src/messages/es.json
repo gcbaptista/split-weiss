@@ -172,7 +172,12 @@
     "lockAmount": "Bloquear importe",
     "unlockAmount": "Desbloquear importe",
     "lockPercentage": "Bloquear porcentaje",
-    "unlockPercentage": "Desbloquear porcentaje"
+    "unlockPercentage": "Desbloquear porcentaje",
+    "sortLabel": "Ordenar gastos",
+    "groupLabel": "Agrupar gastos",
+    "filterByPayer": "Filtrar por pagador",
+    "filterByParticipant": "Filtrar por participante",
+    "filterByCurrency": "Filtrar por moneda"
   },
   "balances": {
     "tabLabel": "Saldos",

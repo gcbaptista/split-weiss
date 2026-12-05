@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 
+import { dayKey } from "@/lib/dates";
 import type { ExchangeRates } from "@/types/currency";
 
 export type RatesByDate = ReadonlyMap<string, ExchangeRates>;
@@ -44,7 +45,7 @@ export function pickRates(
   const covers = (r: ExchangeRates | undefined): r is ExchangeRates =>
     r !== undefined && quotes(r, currency) && quotes(r, groupCurrency);
 
-  const exact = ratesByDate.get(date.toISOString().slice(0, 10));
+  const exact = ratesByDate.get(dayKey(date));
   if (covers(exact)) return { rates: exact, isApproximate: false };
   const latest = ratesByDate.get("latest");
   if (covers(latest)) return { rates: latest, isApproximate: true };
@@ -91,7 +92,7 @@ export function rateCoverage(
       isApproximate ||= pick.isApproximate;
       continue;
     }
-    const date = item.date.toISOString().slice(0, 10);
+    const date = dayKey(item.date);
     missing.set(`${item.currency}:${date}`, { currency: item.currency, date });
   }
   return { isApproximate, missing: [...missing.values()] };
@@ -122,7 +123,7 @@ export function rateDatesFor(
   groupCurrency: string
 ): string[] {
   const dates = new Set(
-    items.filter((i) => i.currency !== groupCurrency).map((i) => i.date.toISOString().slice(0, 10))
+    items.filter((i) => i.currency !== groupCurrency).map((i) => dayKey(i.date))
   );
   return dates.size === 0 ? [] : [...dates, "latest"];
 }

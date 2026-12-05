@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { MemberHistoryItem } from "@/lib/balances/member-history";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
+import { cn, formatCurrency } from "@/lib/utils";
 import type { ExpenseBreakdownClient, SettlementBreakdownClient } from "@/types/database";
 
 type HistoryItem = MemberHistoryItem<ExpenseBreakdownClient, SettlementBreakdownClient>;
@@ -151,7 +152,7 @@ function HistoryRow({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium truncate">{title}</p>
         <p className="text-xs text-muted-foreground">
-          {formatDate(item.date)}
+          {formatDay(item.date)}
           <span> · {detail}</span>
         </p>
       </div>

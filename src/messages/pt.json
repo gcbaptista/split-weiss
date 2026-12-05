@@ -172,7 +172,12 @@
     "lockAmount": "Bloquear valor",
     "unlockAmount": "Desbloquear valor",
     "lockPercentage": "Bloquear percentagem",
-    "unlockPercentage": "Desbloquear percentagem"
+    "unlockPercentage": "Desbloquear percentagem",
+    "sortLabel": "Ordenar despesas",
+    "groupLabel": "Agrupar despesas",
+    "filterByPayer": "Filtrar por pagador",
+    "filterByParticipant": "Filtrar por participante",
+    "filterByCurrency": "Filtrar por moeda"
   },
   "balances": {
     "tabLabel": "Saldos",

@@ -172,7 +172,12 @@
     "lockAmount": "Verrouiller le montant",
     "unlockAmount": "Déverrouiller le montant",
     "lockPercentage": "Verrouiller le pourcentage",
-    "unlockPercentage": "Déverrouiller le pourcentage"
+    "unlockPercentage": "Déverrouiller le pourcentage",
+    "sortLabel": "Trier les dépenses",
+    "groupLabel": "Regrouper les dépenses",
+    "filterByPayer": "Filtrer par payeur",
+    "filterByParticipant": "Filtrer par participant",
+    "filterByCurrency": "Filtrer par devise"
   },
   "balances": {
     "tabLabel": "Soldes",

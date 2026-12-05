@@ -172,7 +172,12 @@
     "lockAmount": "Lock amount",
     "unlockAmount": "Unlock amount",
     "lockPercentage": "Lock percentage",
-    "unlockPercentage": "Unlock percentage"
+    "unlockPercentage": "Unlock percentage",
+    "sortLabel": "Sort expenses",
+    "groupLabel": "Group expenses",
+    "filterByPayer": "Filter by payer",
+    "filterByParticipant": "Filter by participant",
+    "filterByCurrency": "Filter by currency"
   },
   "balances": {
     "tabLabel": "Balances",

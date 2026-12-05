@@ -2,7 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import type { MissingRate } from "@/lib/currency/converter";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 
 export function StaleRatesWarning({ message }: { message: string }) {
   return (
@@ -32,7 +32,7 @@ export async function RatesUnavailable({ missing }: { missing: MissingRate[] }) 
       <ul className="list-inside list-disc">
         {missing.map((m) => (
           <li key={`${m.currency}:${m.date}`}>
-            {m.currency} · {formatDate(`${m.date}T00:00:00Z`, { timeZone: "UTC" })}
+            {m.currency} · {formatDay(m.date)}
           </li>
         ))}
       </ul>

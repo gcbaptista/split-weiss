@@ -172,7 +172,12 @@
     "lockAmount": "Bedrag vergrendelen",
     "unlockAmount": "Bedrag ontgrendelen",
     "lockPercentage": "Percentage vergrendelen",
-    "unlockPercentage": "Percentage ontgrendelen"
+    "unlockPercentage": "Percentage ontgrendelen",
+    "sortLabel": "Uitgaven sorteren",
+    "groupLabel": "Uitgaven groeperen",
+    "filterByPayer": "Filteren op betaler",
+    "filterByParticipant": "Filteren op deelnemer",
+    "filterByCurrency": "Filteren op valuta"
   },
   "balances": {
     "tabLabel": "Saldi",

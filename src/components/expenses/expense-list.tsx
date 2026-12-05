@@ -1,20 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useMemo, useState } from "react";
 
 import { deleteExpense } from "@/app/actions/expense.actions";
 import { revertExpense } from "@/app/actions/expense-audit.actions";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useGroupContext } from "@/contexts/group-context";
 import { useExpenseFilters } from "@/hooks/use-expense-filters";
-import { formatDate } from "@/lib/utils";
+import { useUndoableDelete } from "@/hooks/use-undoable-delete";
 import type { ExpenseWithSplitsClient } from "@/types/database";
 
 import { AddExpenseDialog } from "./add-expense-dialog";
 import { ExpenseAuditLogDialog } from "./expense-audit-log-dialog";
 import { ExpenseFilterPanel } from "./expense-filter-panel";
+import { ExpenseGroupList } from "./expense-group-list";
 import { ExpenseItem } from "./expense-item";
 
 interface ExpenseListProps {
@@ -22,24 +22,32 @@ interface ExpenseListProps {
   convertedAmounts: Record<string, string>;
 }
 
+type OpenDialog = {
+  kind: "edit" | "duplicate" | "history";
+  expense: ExpenseWithSplitsClient;
+} | null;
+
 export function ExpenseList({ expenses, convertedAmounts }: ExpenseListProps) {
   const { members, groupCurrency, currentMemberId } = useGroupContext();
   const t = useTranslations("expenses");
-  const tc = useTranslations("common");
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const closeDialog = (open: boolean) => !open && setDialog(null);
 
-  const filters = useExpenseFilters({
-    expenses,
+  const { hiddenIds, deleteItem } = useUndoableDelete({
+    remove: (e: ExpenseWithSplitsClient) => deleteExpense(e.id),
+    restore: (_e, removed) => revertExpense(removed.auditLogId),
+    deletedMessage: t("expenseDeleted"),
+  });
+  const shownExpenses = useMemo(
+    () => expenses.filter((e) => !hiddenIds.has(e.id)),
+    [expenses, hiddenIds]
+  );
+  const list = useExpenseFilters({
+    expenses: shownExpenses,
     currentMemberId,
     groupCurrency,
     convertedAmounts,
   });
-
-  const [editingExpense, setEditingExpense] = useState<ExpenseWithSplitsClient | null>(null);
-  const [duplicatingExpense, setDuplicatingExpense] = useState<ExpenseWithSplitsClient | null>(
-    null
-  );
-  const [historyExpenseId, setHistoryExpenseId] = useState<string | null>(null);
-  const [historyExpenseTitle, setHistoryExpenseTitle] = useState<string>("");
 
   if (expenses.length === 0) {
     return (
@@ -47,165 +55,59 @@ export function ExpenseList({ expenses, convertedAmounts }: ExpenseListProps) {
     );
   }
 
-  async function handleDelete(expense: ExpenseWithSplitsClient) {
-    filters.setPendingDeleteIds((prev) => new Set(prev).add(expense.id));
-
-    const result = await deleteExpense(expense.id);
-    if (result.error) {
-      toast.error(result.error);
-      filters.setPendingDeleteIds((prev) => {
-        const next = new Set(prev);
-        next.delete(expense.id);
-        return next;
-      });
-      return;
-    }
-
-    toast(t("expenseDeleted"), {
-      action: {
-        label: tc("undo"),
-        onClick: async () => {
-          const undoResult = await revertExpense(result.data!.auditLogId);
-          if (undoResult.error) {
-            toast.error(undoResult.error);
-          } else {
-            filters.setPendingDeleteIds((prev) => {
-              const next = new Set(prev);
-              next.delete(expense.id);
-              return next;
-            });
-            toast.success(tc("restored"));
-          }
-        },
-      },
-      duration: 5000,
-    });
-  }
-
-  function formatGroupLabel(key: string): string {
-    if (filters.groupBy === "payer") {
-      return members.find((m) => m.id === key)?.name ?? key;
-    }
-    if (filters.groupBy === "day") {
-      return formatDate(key, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-    }
-    if (filters.groupBy === "month") {
-      const [year, month] = key.split("-");
-      return formatDate(new Date(Number(year), Number(month) - 1), {
-        year: "numeric",
-        month: "long",
-      });
-    }
-    const weekStart = new Date(key);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    return `${formatDate(weekStart, { month: "short", day: "numeric" })} – ${formatDate(weekEnd, { month: "short", day: "numeric", year: "numeric" })}`;
-  }
-
-  function renderItem(e: ExpenseWithSplitsClient) {
-    return (
-      <ExpenseItem
-        key={e.id}
-        expense={e}
-        currentMemberId={currentMemberId}
-        groupCurrency={groupCurrency}
-        convertedAmount={convertedAmounts[e.id]}
-        t={t}
-        tc={tc}
-        formattedDate={formatDate(e.date)}
-        onEdit={() => setEditingExpense(e)}
-        onDuplicate={() => setDuplicatingExpense(e)}
-        onHistory={() => {
-          setHistoryExpenseId(e.id);
-          setHistoryExpenseTitle(e.title);
-        }}
-        onDelete={() => handleDelete(e)}
-      />
-    );
-  }
-
-  function renderExpenseList() {
-    if (filters.filteredAndSortedExpenses.length === 0) {
-      return (
-        <EmptyState icon="🔎" title={t("noMatching")} description={t("noMatchingDescription")} />
-      );
-    }
-
-    if (filters.groupedExpenses) {
-      return (
-        <div className="space-y-6">
-          {[...filters.groupedExpenses.entries()].map(([key, items]) => (
-            <section key={key}>
-              <h3 className="mb-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                {formatGroupLabel(key)}
-              </h3>
-              <ul className="space-y-2">{items.map(renderItem)}</ul>
-            </section>
-          ))}
-        </div>
-      );
-    }
-
-    return <ul className="space-y-2">{filters.filteredAndSortedExpenses.map(renderItem)}</ul>;
-  }
+  const renderItem = (expense: ExpenseWithSplitsClient) => (
+    <ExpenseItem
+      key={expense.id}
+      expense={expense}
+      currentMemberId={currentMemberId}
+      groupCurrency={groupCurrency}
+      convertedAmount={convertedAmounts[expense.id]}
+      onEdit={() => setDialog({ kind: "edit", expense })}
+      onDuplicate={() => setDialog({ kind: "duplicate", expense })}
+      onHistory={() => setDialog({ kind: "history", expense })}
+      onDelete={() => deleteItem(expense)}
+    />
+  );
 
   return (
     <>
       <ExpenseFilterPanel
-        t={t}
         members={members}
         currentMemberId={currentMemberId}
-        searchQuery={filters.searchQuery}
-        setSearchQuery={filters.setSearchQuery}
-        sortBy={filters.sortBy}
-        setSortBy={filters.setSortBy}
-        groupBy={filters.groupBy}
-        setGroupBy={filters.setGroupBy}
-        showFilters={filters.showFilters}
-        setShowFilters={filters.setShowFilters}
-        activeFilterCount={filters.activeFilterCount}
-        clearFilters={filters.clearFilters}
-        payerFilter={filters.payerFilter}
-        setPayerFilter={filters.setPayerFilter}
-        participantFilter={filters.participantFilter}
-        setParticipantFilter={filters.setParticipantFilter}
-        currencyFilter={filters.currencyFilter}
-        setCurrencyFilter={filters.setCurrencyFilter}
-        onlyMine={filters.onlyMine}
-        setOnlyMine={filters.setOnlyMine}
-        dateFrom={filters.dateFrom}
-        setDateFrom={filters.setDateFrom}
-        dateTo={filters.dateTo}
-        setDateTo={filters.setDateTo}
-        currencies={filters.currencies}
+        currencies={list.currencies}
+        filters={list.filters}
+        onFiltersChange={list.updateFilters}
+        onClearFilters={list.clearFilters}
+        activeFilterCount={list.activeFilterCount}
+        sortBy={list.sortBy}
+        onSortByChange={list.setSortBy}
+        groupBy={list.groupBy}
+        onGroupByChange={list.setGroupBy}
       />
 
-      {renderExpenseList()}
-
-      {editingExpense && (
-        <AddExpenseDialog
-          expense={editingExpense}
-          open={!!editingExpense}
-          onOpenChange={(o) => {
-            if (!o) setEditingExpense(null);
-          }}
+      {list.visibleExpenses.length === 0 ? (
+        <EmptyState icon="🔎" title={t("noMatching")} description={t("noMatchingDescription")} />
+      ) : list.groupedExpenses && list.groupBy !== "none" ? (
+        <ExpenseGroupList
+          groups={list.groupedExpenses}
+          groupBy={list.groupBy}
+          members={members}
+          renderItem={renderItem}
         />
+      ) : (
+        <ul className="space-y-2">{list.visibleExpenses.map(renderItem)}</ul>
       )}
-      {duplicatingExpense && (
-        <AddExpenseDialog
-          templateExpense={duplicatingExpense}
-          open={!!duplicatingExpense}
-          onOpenChange={(o) => {
-            if (!o) setDuplicatingExpense(null);
-          }}
-        />
+
+      {dialog?.kind === "edit" && (
+        <AddExpenseDialog expense={dialog.expense} open onOpenChange={closeDialog} />
+      )}
+      {dialog?.kind === "duplicate" && (
+        <AddExpenseDialog templateExpense={dialog.expense} open onOpenChange={closeDialog} />
       )}
       <ExpenseAuditLogDialog
-        expenseId={historyExpenseId}
-        expenseTitle={historyExpenseTitle}
-        onOpenChange={(o) => {
-          if (!o) setHistoryExpenseId(null);
-        }}
+        expenseId={dialog?.kind === "history" ? dialog.expense.id : null}
+        expenseTitle={dialog?.kind === "history" ? dialog.expense.title : ""}
+        onOpenChange={closeDialog}
       />
     </>
   );

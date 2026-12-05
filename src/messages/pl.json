@@ -172,7 +172,12 @@
     "lockAmount": "Zablokuj kwotę",
     "unlockAmount": "Odblokuj kwotę",
     "lockPercentage": "Zablokuj procent",
-    "unlockPercentage": "Odblokuj procent"
+    "unlockPercentage": "Odblokuj procent",
+    "sortLabel": "Sortuj wydatki",
+    "groupLabel": "Grupuj wydatki",
+    "filterByPayer": "Filtruj według płacącego",
+    "filterByParticipant": "Filtruj według uczestnika",
+    "filterByCurrency": "Filtruj według waluty"
   },
   "balances": {
     "tabLabel": "Salda",

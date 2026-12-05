@@ -172,7 +172,12 @@
     "lockAmount": "Blocca importo",
     "unlockAmount": "Sblocca importo",
     "lockPercentage": "Blocca percentuale",
-    "unlockPercentage": "Sblocca percentuale"
+    "unlockPercentage": "Sblocca percentuale",
+    "sortLabel": "Ordina spese",
+    "groupLabel": "Raggruppa spese",
+    "filterByPayer": "Filtra per pagante",
+    "filterByParticipant": "Filtra per partecipante",
+    "filterByCurrency": "Filtra per valuta"
   },
   "balances": {
     "tabLabel": "Saldi",

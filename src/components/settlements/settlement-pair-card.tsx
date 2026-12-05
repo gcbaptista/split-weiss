@@ -4,8 +4,9 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { formatDay } from "@/lib/dates";
 import type { SettlementPair } from "@/lib/settlements/pairs";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import type { SettlementHistoryClient } from "@/types/database";
 
 interface SettlementPairCardProps {
@@ -111,7 +112,7 @@ function PairHistory({
               className="flex items-center justify-between gap-3 px-4 py-2.5 pl-9 bg-muted/10"
             >
               <p className="min-w-0 text-xs text-muted-foreground">
-                {formatDate(s.date)}
+                {formatDay(s.date)}
                 {s.note && <span> · {s.note}</span>}
               </p>
               <div className="flex items-center gap-2 shrink-0">

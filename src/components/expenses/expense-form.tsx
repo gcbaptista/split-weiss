@@ -28,7 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { useGroupContext } from "@/contexts/group-context";
 import { useSplitInputs } from "@/hooks/use-split-inputs";
 import { getLastCurrency, setLastCurrency } from "@/lib/currency/last-currency";
-import { todayLocalDate } from "@/lib/utils";
+import { dayKey, todayLocalDate } from "@/lib/dates";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
 import type { ExpenseWithSplitsClient, SplitMode } from "@/types/database";
 
@@ -64,9 +64,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       splitMode: (initialExpense?.splitMode as SplitMode) ?? "LOCK",
       excludeFromBalances: initialExpense?.excludeFromBalances ?? false,
       payerId: initialExpense?.payerId ?? defaultPayerId,
-      date: initialExpense?.date
-        ? new Date(initialExpense.date).toISOString().slice(0, 10)
-        : todayLocalDate(),
+      date: initialExpense?.date ? dayKey(initialExpense.date) : todayLocalDate(),
       splits: [],
     },
   });

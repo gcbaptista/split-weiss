@@ -61,11 +61,3 @@ export function formatCurrency(amount: string | number, currency: string): strin
     return `${rounded.toFixed(2)} ${currency}`;
   }
 }
-
-/** Today's date in the user's local time zone, as YYYY-MM-DD. */
-export function todayLocalDate(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
