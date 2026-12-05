@@ -194,19 +194,6 @@ async function fetchAndCacheRange(
 
 // ── Public API ─────────────────────────────────────────────────────
 
-export async function fetchRates(base: string, date: string = "latest"): Promise<ExchangeRates> {
-  const cached = await db.exchangeRateCache.findUnique({
-    where: { baseCurrency_date: { baseCurrency: base, date } },
-    select: { date: true, rates: true, fetchedAt: true },
-  });
-
-  if (cached && isCacheFresh(cached, date)) {
-    return toExchangeRates(base, cached.date, cached.rates as Record<string, number>);
-  }
-
-  return fetchAndCacheRates(base, date);
-}
-
 export async function fetchRatesMap(base: string, dates: string[]) {
   const uniqueDates = [...new Set(dates)];
   const ratesByDate = new Map<string, ExchangeRates>();
@@ -221,13 +208,12 @@ export async function fetchRatesMap(base: string, dates: string[]) {
     select: { date: true, rates: true, fetchedAt: true },
   });
 
+  // Expired rows are kept as a fallback in case the refetch fails.
+  const expired = new Map<string, ExchangeRates>();
   for (const cached of cachedRates) {
-    if (isCacheFresh(cached, cached.date)) {
-      ratesByDate.set(
-        cached.date,
-        toExchangeRates(base, cached.date, cached.rates as Record<string, number>)
-      );
-    }
+    const rates = toExchangeRates(base, cached.date, cached.rates as Record<string, number>);
+    if (isCacheFresh(cached, cached.date)) ratesByDate.set(cached.date, rates);
+    else expired.set(cached.date, rates);
   }
 
   // Split missing dates into "latest" (single fetch) and historical (time series)
@@ -287,5 +273,9 @@ export async function fetchRatesMap(base: string, dates: string[]) {
   await Promise.all(fetches);
 
   const staleDates = missingDates.filter((d) => !ratesByDate.has(d));
+  for (const date of staleDates) {
+    const fallback = expired.get(date);
+    if (fallback) ratesByDate.set(date, fallback);
+  }
   return { ratesByDate, staleDates };
 }

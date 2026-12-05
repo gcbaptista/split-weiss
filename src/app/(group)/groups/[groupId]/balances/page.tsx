@@ -1,17 +1,16 @@
 import Decimal from "decimal.js";
-import { AlertTriangle } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { BalanceBreakdown } from "@/components/groups/balance-breakdown";
 import { EmptyState } from "@/components/shared/empty-state";
+import { RatesUnavailable, StaleRatesWarning } from "@/components/shared/rate-notices";
 import { calculateBalances } from "@/lib/balances/calculator";
-import { convert, hasAllRates } from "@/lib/currency/converter";
+import { convertToGroup } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpensesForBreakdown } from "@/lib/data/expenses";
 import { getGroupSettlementsForBreakdown } from "@/lib/data/settlements";
 import { getAuthorizedGroup } from "@/lib/group-access";
-import type { ExchangeRates } from "@/types/currency";
 
 interface PageProps {
   params: Promise<{ groupId: string }>;
@@ -42,27 +41,19 @@ export default async function BalancesPage({ params }: PageProps) {
   ];
   const { ratesByDate, staleDates } = await fetchRatesMap(groupCurrency, [...dates, "latest"]);
 
-  function getRates(date: Date): ExchangeRates {
-    const day = date.toISOString().slice(0, 10);
-    return (
-      ratesByDate.get(day) ??
-      ratesByDate.get("latest") ?? { base: groupCurrency, date: "latest", rates: {} }
-    );
-  }
+  const result = calculateBalances(expenses, settlements, groupCurrency, ratesByDate);
+  if (!result.ok) return <RatesUnavailable missing={result.missing} />;
 
-  // Calculate spending totals
+  // Every rate is available past the check above.
+  const toGroup = (amount: { toString(): string }, currency: string, date: Date) =>
+    convertToGroup(amount.toString(), currency, date, groupCurrency, ratesByDate) ?? new Decimal(0);
+
   let grandTotal = new Decimal(0);
   const paidMap = new Map<string, Decimal>();
   const shareMap = new Map<string, Decimal>();
 
   for (const expense of expenses) {
-    const rates = getRates(expense.date);
-    const convertedAmount = convert(
-      expense.amount.toString(),
-      expense.currency,
-      groupCurrency,
-      rates
-    );
+    const convertedAmount = toGroup(expense.amount, expense.currency, expense.date);
     grandTotal = grandTotal.plus(convertedAmount);
     paidMap.set(
       expense.payerId,
@@ -70,15 +61,11 @@ export default async function BalancesPage({ params }: PageProps) {
     );
 
     for (const split of expense.splits) {
-      const convertedShare = convert(
-        split.amount.toString(),
-        expense.currency,
-        groupCurrency,
-        rates
-      );
       shareMap.set(
         split.userId,
-        (shareMap.get(split.userId) ?? new Decimal(0)).plus(convertedShare)
+        (shareMap.get(split.userId) ?? new Decimal(0)).plus(
+          toGroup(split.amount, expense.currency, expense.date)
+        )
       );
     }
   }
@@ -89,15 +76,11 @@ export default async function BalancesPage({ params }: PageProps) {
     share: (shareMap.get(member.id) ?? new Decimal(0)).toString(),
   }));
 
-  // Calculate balances
-  const balances = calculateBalances(expenses, settlements, groupCurrency, ratesByDate);
-  const allBalances = [...balances.values()].map((balance) => ({
+  const allBalances = [...result.balances.values()].map((balance) => ({
     userId: balance.userId,
     netAmount: balance.netAmount.toString(),
   }));
-  const hasStaleRates =
-    staleDates.length > 0 ||
-    !hasAllRates([...expenses, ...settlements], groupCurrency, ratesByDate);
+  const hasStaleRates = staleDates.length > 0 || result.isApproximate;
 
   const usedCurrencies = new Set([
     groupCurrency,
@@ -118,12 +101,7 @@ export default async function BalancesPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      {hasStaleRates && (
-        <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-200">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          {t("staleRatesWarning")}
-        </div>
-      )}
+      {hasStaleRates && <StaleRatesWarning message={t("staleRatesWarning")} />}
 
       <BalanceBreakdown
         balances={allBalances}

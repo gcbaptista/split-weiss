@@ -25,7 +25,9 @@
     "transaction": "{count, plural, one {# Transaktion} other {# Transaktionen}}",
     "pastSettlement": "{count, plural, one {# vergangene Abrechnung} other {# vergangene Abrechnungen}}",
     "language": "Sprache",
-    "currency": "Währung"
+    "currency": "Währung",
+    "ratesUnavailableTitle": "Salden können gerade nicht berechnet werden",
+    "ratesUnavailableDescription": "Für diese Währungen und Daten konnte kein Wechselkurs abgerufen werden. Versuche es später erneut."
   },
   "metadata": {
     "title": "SplitWeiss",
