@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { currencySchema, idSchema } from "./common";
+import { currencySchema, idSchema, memberNameSchema } from "./common";
 
 export const createGroupSchema = z.object({
   creatorName: z.string().trim().min(1).max(100),
@@ -17,7 +17,7 @@ export const createGroupSchema = z.object({
 });
 
 export const updateGroupSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
   emoji: z.string().max(16).optional().nullable(),
   currency: currencySchema.optional(),
 });
@@ -26,8 +26,15 @@ export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
 
 export const addMemberSchema = z.object({
   groupId: idSchema,
-  name: z.string().min(1).max(100),
+  name: memberNameSchema,
 });
+
+export const memberRefSchema = z.object({
+  groupId: idSchema,
+  memberId: idSchema,
+});
+
+export const renameMemberSchema = memberRefSchema.extend({ name: memberNameSchema });
 
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type AddMemberInput = z.infer<typeof addMemberSchema>;

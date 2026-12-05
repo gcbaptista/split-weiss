@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import Decimal from "decimal.js";
 
 import { buildDelta, buildStateSnapshot } from "@/lib/audit/snapshot";
+import { expenseSnapshotSchema } from "@/lib/audit/snapshot-schema";
 import { db } from "@/lib/db";
 import { toActionErrorMessage, UserFacingError } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
@@ -10,9 +11,11 @@ import { areGroupMembers } from "@/lib/group-members";
 import { memberSelect } from "@/lib/prisma-selects";
 import { revalidateGroupPages } from "@/lib/revalidate";
 import { calculateLock, calculatePercentage } from "@/lib/splitting";
+import { idSchema } from "@/lib/validations/common";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
+import { memberRefSchema } from "@/lib/validations/group.schema";
 import type { ActionResult } from "@/types/api";
-import type { ExpenseAuditLogEntry, ExpenseSplitSnapshot } from "@/types/audit";
+import type { ExpenseAuditLogEntry, ExpenseSnapshot, ExpenseSplitSnapshot } from "@/types/audit";
 
 type ExpenseRef = { id: string };
 
@@ -117,7 +120,7 @@ export async function createExpense(formData: unknown): Promise<ActionResult<Exp
           groupId: created.groupId,
           actorId,
           action: "CREATED",
-          snapshot: { action: "CREATED" } as unknown as Prisma.InputJsonValue,
+          snapshot: { action: "CREATED" } satisfies ExpenseSnapshot,
         },
       });
       return created;
@@ -135,6 +138,7 @@ export async function updateExpense(
 ): Promise<ActionResult<ExpenseRef>> {
   const parsed = createExpenseSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!idSchema.safeParse(expenseId).success) return { error: "Expense not found" };
   const existing = await db.expense.findUnique({
     where: { id: expenseId },
     include: {
@@ -182,7 +186,7 @@ export async function updateExpense(
           snapshot: {
             action: "UPDATED",
             delta: buildDelta(existing, existing.splits, updated, updated.splits),
-          } as unknown as Prisma.InputJsonValue,
+          } satisfies ExpenseSnapshot,
         },
       });
       return updated;
@@ -197,6 +201,7 @@ export async function updateExpense(
 export async function deleteExpense(
   expenseId: string
 ): Promise<ActionResult<{ auditLogId: string }>> {
+  if (!idSchema.safeParse(expenseId).success) return { error: "Expense not found" };
   const expense = await db.expense.findUnique({
     where: { id: expenseId },
     select: { groupId: true, payerId: true },
@@ -231,7 +236,7 @@ export async function deleteExpense(
           snapshot: {
             action: "DELETED",
             state: buildStateSnapshot(full, full.splits),
-          } as unknown as Prisma.InputJsonValue,
+          } satisfies ExpenseSnapshot,
         },
       });
       await tx.expense.delete({ where: { id: expenseId } });
@@ -240,14 +245,53 @@ export async function deleteExpense(
     revalidateGroupPages(expense.groupId);
     return { data: { auditLogId } };
   } catch (e) {
-    console.error("deleteExpense failed", e);
-    return { error: "Failed to delete expense" };
+    return { error: toActionErrorMessage(e, "Failed to delete expense", "deleteExpense") };
   }
+}
+
+const auditLogSelect = {
+  id: true,
+  originalExpenseId: true,
+  expenseId: true,
+  groupId: true,
+  action: true,
+  snapshot: true,
+  createdAt: true,
+  actor: { select: { id: true, name: true } },
+} satisfies Prisma.ExpenseAuditLogSelect;
+
+type AuditLogRow = Prisma.ExpenseAuditLogGetPayload<{ select: typeof auditLogSelect }> & {
+  expense?: { title: string } | null;
+};
+
+/** Entries whose snapshot doesn't parse are left out rather than failing the whole history. */
+function toAuditEntries(rows: AuditLogRow[]): ExpenseAuditLogEntry[] {
+  return rows.flatMap((row) => {
+    const snapshot = expenseSnapshotSchema.safeParse(row.snapshot);
+    if (!snapshot.success) {
+      console.warn(`Unreadable snapshot in expense audit log ${row.id}`);
+      return [];
+    }
+    return [
+      {
+        id: row.id,
+        originalExpenseId: row.originalExpenseId,
+        expenseId: row.expenseId,
+        groupId: row.groupId,
+        action: row.action,
+        snapshot: snapshot.data,
+        createdAt: row.createdAt,
+        actor: row.actor,
+        ...(row.expense !== undefined && { expense: row.expense }),
+      },
+    ];
+  });
 }
 
 export async function getExpenseAuditLog(
   expenseId: string
 ): Promise<ActionResult<ExpenseAuditLogEntry[]>> {
+  if (!idSchema.safeParse(expenseId).success) return { data: [] };
   // Match either id: a restored expense has a new one (see resolveOriginalExpenseId).
   const firstLog = await db.expenseAuditLog.findFirst({
     where: { OR: [{ originalExpenseId: expenseId }, { expenseId }] },
@@ -261,33 +305,34 @@ export async function getExpenseAuditLog(
 
   const logs = await db.expenseAuditLog.findMany({
     where: { originalExpenseId: firstLog.originalExpenseId },
-    include: { actor: { select: { id: true, name: true } } },
+    select: auditLogSelect,
     orderBy: { createdAt: "desc" },
   });
-  return { data: logs as unknown as ExpenseAuditLogEntry[] };
+  return { data: toAuditEntries(logs) };
 }
 
 export async function getMemberAuditLog(
   groupId: string,
   memberId: string
 ): Promise<ActionResult<ExpenseAuditLogEntry[]>> {
+  const parsed = memberRefSchema.safeParse({ groupId, memberId });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
 
   const logs = await db.expenseAuditLog.findMany({
     where: { groupId, actorId: memberId },
-    include: {
-      actor: { select: { id: true, name: true } },
-      expense: { select: { title: true } },
-    },
+    select: { ...auditLogSelect, expense: { select: { title: true } } },
     orderBy: { createdAt: "desc" },
   });
 
-  return { data: logs as unknown as ExpenseAuditLogEntry[] };
+  return { data: toAuditEntries(logs) };
 }
 
 export async function revertExpense(auditLogId: string): Promise<ActionResult<ExpenseRef>> {
+  if (!idSchema.safeParse(auditLogId).success) return { error: "Audit entry not found" };
   const logEntry = await db.expenseAuditLog.findUnique({
     where: { id: auditLogId },
   });
@@ -297,9 +342,9 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
     return { error: "Can't access this group" };
   }
 
-  const snapshot = logEntry.snapshot as unknown as
-    | { action: "UPDATED"; delta: import("@/types/audit").ExpenseDelta }
-    | { action: "DELETED"; state: import("@/types/audit").ExpenseStateSnapshot };
+  const parsedSnapshot = expenseSnapshotSchema.safeParse(logEntry.snapshot);
+  if (!parsedSnapshot.success) return { error: "This change can't be reverted" };
+  const snapshot = parsedSnapshot.data;
 
   if (snapshot.action !== "UPDATED" && snapshot.action !== "DELETED") {
     return { error: "Can only revert updates or deletions" };
@@ -336,7 +381,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
             title: state.title,
             amount: state.amount,
             currency: state.currency,
-            splitMode: state.splitMode as "PERCENTAGE" | "LOCK",
+            splitMode: state.splitMode,
             excludeFromBalances: state.excludeFromBalances ?? false,
             date: new Date(state.date),
             splits: { create: state.splits.map(splitFromSnapshot) },
@@ -355,7 +400,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
             groupId: logEntry.groupId,
             actorId,
             action: "REVERTED",
-            snapshot: { action: "REVERTED", delta: {} } as unknown as Prisma.InputJsonValue,
+            snapshot: { action: "REVERTED", delta: {} } satisfies ExpenseSnapshot,
           },
         });
         return created;
@@ -431,7 +476,7 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<Ex
           snapshot: {
             action: "REVERTED",
             delta: buildDelta(existing, existing.splits, updated, updated.splits),
-          } as unknown as Prisma.InputJsonValue,
+          } satisfies ExpenseSnapshot,
         },
       });
       return updated;

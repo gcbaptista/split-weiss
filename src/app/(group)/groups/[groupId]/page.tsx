@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import { notFound } from "next/navigation";
 
 import { ExpenseList } from "@/components/expenses/expense-list";
-import { convertToGroup } from "@/lib/currency/converter";
+import { convertToGroup, rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpenses } from "@/lib/data/expenses";
 import { getAuthorizedGroup } from "@/lib/group-access";
@@ -26,8 +26,10 @@ export default async function GroupExpensesPage({ params }: PageProps) {
 
   if (foreignExpenses.length > 0) {
     try {
-      const dates = [...new Set(foreignExpenses.map((e) => e.date.toISOString().slice(0, 10)))];
-      const { ratesByDate } = await fetchRatesMap(group.currency, [...dates, "latest"]);
+      const { ratesByDate } = await fetchRatesMap(
+        group.currency,
+        rateDatesFor(foreignExpenses, group.currency)
+      );
       convertedAmounts = Object.fromEntries(
         foreignExpenses.flatMap((e) => {
           const converted = convertToGroup(

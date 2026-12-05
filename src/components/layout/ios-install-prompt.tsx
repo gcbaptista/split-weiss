@@ -2,13 +2,34 @@
 
 import { EllipsisVertical, Share, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "splitweiss-install-dismissed";
 const VISIT_COUNT_KEY = "splitweiss-visit-count";
 const MIN_VISITS = 2;
 
 type Platform = "ios-safari" | "ios-chrome" | "android" | null;
+
+// Storage throws when the browser blocks it (privacy settings, Lockdown Mode).
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not remembered; the prompt just shows again or stays hidden.
+  }
+}
+
+function visitCount(): number {
+  return Number.parseInt(readStorage(VISIT_COUNT_KEY) ?? "0", 10) || 0;
+}
 
 function detectPlatform(): Platform {
   if (typeof navigator === "undefined") return null;
@@ -128,22 +149,21 @@ export function IosInstallPrompt() {
       const detected = detectPlatform();
       if (!detected) return null;
 
-      const dismissed = localStorage.getItem(STORAGE_KEY);
-      if (dismissed) return null;
-
-      const count = parseInt(localStorage.getItem(VISIT_COUNT_KEY) ?? "0", 10) + 1;
-      localStorage.setItem(VISIT_COUNT_KEY, count.toString());
-
-      if (count >= MIN_VISITS) return detected;
-      return null;
+      if (readStorage(STORAGE_KEY)) return null;
+      // Read on every render, so it must not write. The current visit is counted below.
+      return visitCount() + 1 >= MIN_VISITS ? detected : null;
     },
     () => null
   );
+
+  useEffect(() => {
+    writeStorage(VISIT_COUNT_KEY, String(visitCount() + 1));
+  }, []);
   const [visible, setVisible] = useState(true);
   const platform = installState;
 
   function dismiss() {
-    localStorage.setItem(STORAGE_KEY, "true");
+    writeStorage(STORAGE_KEY, "true");
     setVisible(false);
   }
 

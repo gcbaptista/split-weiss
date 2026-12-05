@@ -1,9 +1,14 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
 import { revalidateGroupPages } from "@/lib/revalidate";
-import { addMemberSchema } from "@/lib/validations/group.schema";
+import {
+  addMemberSchema,
+  memberRefSchema,
+  renameMemberSchema,
+} from "@/lib/validations/group.schema";
 import type { ActionResult } from "@/types/api";
 
 export async function addMember(formData: unknown): Promise<ActionResult> {
@@ -15,33 +20,31 @@ export async function addMember(formData: unknown): Promise<ActionResult> {
     return { error: "Can't access this group" };
   }
 
-  const trimmed = name.trim();
   const existing = await db.groupMember.findUnique({
-    where: { groupId_name: { groupId, name: trimmed } },
+    where: { groupId_name: { groupId, name } },
   });
   if (existing) return { error: "Someone with that name is already in this group" };
 
   try {
     const actorId = await getCurrentMemberId(groupId);
-    const member = await db.groupMember.create({
-      data: {
-        groupId,
-        name: trimmed,
-      },
-    });
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "MEMBER_ADDED",
-        details: { memberId: member.id, name: trimmed },
-      },
+    await db.$transaction(async (tx) => {
+      const member = await tx.groupMember.create({
+        data: { groupId, name },
+        select: { id: true },
+      });
+      await tx.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "MEMBER_ADDED",
+          details: { memberId: member.id, name },
+        },
+      });
     });
     revalidateGroupPages(groupId);
     return { data: undefined };
-  } catch (error) {
-    console.error("addMember failed", error);
-    return { error: "Couldn't add them" };
+  } catch (e) {
+    return { error: toActionErrorMessage(e, "Couldn't add them", "addMember") };
   }
 }
 
@@ -50,12 +53,13 @@ export async function renameMember(
   memberId: string,
   newName: string
 ): Promise<ActionResult> {
+  const parsed = renameMemberSchema.safeParse({ groupId, memberId, name: newName });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  const trimmed = parsed.data.name;
+
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
-
-  const trimmed = newName.trim();
-  if (!trimmed || trimmed.length > 100) return { error: "Name must be 1-100 characters" };
 
   const existing = await db.groupMember.findUnique({
     where: { groupId_name: { groupId, name: trimmed } },
@@ -73,27 +77,31 @@ export async function renameMember(
       }),
     ]);
     if (!old) return { error: "Member not found in this group" };
-    await db.groupMember.update({
-      where: { groupId_id: { groupId, id: memberId } },
-      data: { name: trimmed },
-    });
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "MEMBER_RENAMED",
-        details: { memberId, from: old?.name, to: trimmed },
-      },
-    });
+    await db.$transaction([
+      db.groupMember.update({
+        where: { groupId_id: { groupId, id: memberId } },
+        data: { name: trimmed },
+      }),
+      db.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "MEMBER_RENAMED",
+          details: { memberId, from: old.name, to: trimmed },
+        },
+      }),
+    ]);
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    console.error("renameMember failed", e);
-    return { error: "Couldn't rename them" };
+    return { error: toActionErrorMessage(e, "Couldn't rename them", "renameMember") };
   }
 }
 
 export async function removeMember(groupId: string, memberId: string): Promise<ActionResult> {
+  const parsed = memberRefSchema.safeParse({ groupId, memberId });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
@@ -153,7 +161,6 @@ export async function removeMember(groupId: string, memberId: string): Promise<A
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    console.error("removeMember failed", e);
-    return { error: "Couldn't remove them" };
+    return { error: toActionErrorMessage(e, "Couldn't remove them", "removeMember") };
   }
 }
