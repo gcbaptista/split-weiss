@@ -83,8 +83,12 @@ Also:
 - All money arithmetic uses `Decimal` (2 decimals, `ROUND_DOWN` plus deterministic penny
   distribution). Percentages must add up to exactly 100.
 - Amounts converted between currencies have more than 2 decimals: round them, don't reject them.
-- `convert()` falls back to 1:1 when a rate is missing. Pages that total several currencies must
-  check `hasAllRates()` and show the stale-rates warning instead of silently wrong totals.
+- Never guess a rate: `convert()` throws `MissingRateError` instead of using 1:1. Convert items with
+  `convertToGroup()` / `pickRates()` (that day's rate, else the latest one, flagged approximate),
+  and get totals from `calculateBalances()`, which refuses when a rate is missing. Pages show the
+  stale-rates warning for approximate rates and `RatesUnavailable` for missing ones, never a number.
+- The rates API dates each currency separately. Parse a response with `ratesAsOf()`, and cache only
+  the dates that were asked for.
 - A "today" chosen by the user uses `todayLocalDate()`, not `new Date().toISOString()` (that gives
   the UTC day).
 
