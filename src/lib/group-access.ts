@@ -1,3 +1,7 @@
+/**
+ * @file Per-request access checks for a group: this device's access row, current member and
+ * password lock.
+ */
 import "server-only";
 
 import { cache } from "react";

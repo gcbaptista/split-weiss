@@ -1,3 +1,4 @@
+/** @file Server actions that create, update and delete expenses, with their audit log entries. */
 "use server";
 
 import { buildDelta, buildStateSnapshot } from "@/lib/audit/snapshot";

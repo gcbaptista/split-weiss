@@ -1,3 +1,4 @@
+/** @file Group total spend and each member's paid/share amounts, in the group currency. */
 import Decimal from "decimal.js";
 
 import { convertToGroup, type RatesByDate } from "@/lib/currency/converter";

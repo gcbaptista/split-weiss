@@ -1,3 +1,4 @@
+/** @file PERCENTAGE split mode: amounts from percentages that sum to 100. */
 import Decimal from "decimal.js";
 
 import { UserFacingError } from "@/lib/errors";

@@ -1,3 +1,7 @@
+/**
+ * @file Server actions for groups and device identity: create, update, password lock/unlock and
+ * "who are you".
+ */
 "use server";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";

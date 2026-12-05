@@ -1,3 +1,4 @@
+/** @file Zod schemas for group and member input. */
 import { z } from "zod";
 
 import { currencySchema, idSchema, memberNameSchema } from "./common";

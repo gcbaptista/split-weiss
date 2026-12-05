@@ -1,3 +1,4 @@
+/** @file Reads and writes the device token cookie that identifies a browser. */
 import { cookies } from "next/headers";
 
 const DEVICE_TOKEN_COOKIE = "split-weiss-device-token";

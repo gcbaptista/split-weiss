@@ -1,3 +1,4 @@
+/** @file Zod schemas for expense create/update input. */
 import { z } from "zod";
 
 import {

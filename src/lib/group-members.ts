@@ -1,3 +1,4 @@
+/** @file Checks that client-supplied member ids belong to a group. */
 import "server-only";
 
 import { db } from "@/lib/db";

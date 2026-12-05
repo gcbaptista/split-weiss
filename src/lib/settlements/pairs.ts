@@ -1,3 +1,7 @@
+/**
+ * @file Groups debts and past settlements into one entry per payer → receiver pair for the
+ * settle-up page.
+ */
 import Decimal from "decimal.js";
 
 export interface DebtItem {

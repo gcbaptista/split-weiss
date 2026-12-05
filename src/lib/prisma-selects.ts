@@ -1,6 +1,4 @@
-/**
- * Shared Prisma select objects to avoid duplication across actions.
- */
+/** @file Shared Prisma `select` objects. */
 export const memberSelect = {
   id: true,
   name: true,

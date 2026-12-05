@@ -1,22 +1,10 @@
+/** @file Small UI helpers: class names, date-time, decimal input and money formatting. */
 import { type ClassValue, clsx } from "clsx";
 import Decimal from "decimal.js";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-/**
- * Format a date string or Date object using a fixed locale ("en-US") to avoid
- * server/client hydration mismatches caused by locale differences.
- */
-/**
- * Format a date string or Date object using a fixed locale ("en-US") to avoid
- * server/client hydration mismatches caused by locale differences.
- */
-export function formatDate(date: string | Date, options?: Intl.DateTimeFormatOptions): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", options);
 }
 
 /**

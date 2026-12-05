@@ -1,3 +1,6 @@
+/**
+ * @file One member's expenses and settlements with running balances, for the balances breakdown.
+ */
 import Decimal from "decimal.js";
 
 import { convertToGroup, type RatesByDate } from "@/lib/currency/converter";

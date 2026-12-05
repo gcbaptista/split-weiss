@@ -1,3 +1,7 @@
+/**
+ * @file Picks a rate for an item's date and converts amounts to the group currency; never guesses a
+ * rate.
+ */
 import Decimal from "decimal.js";
 
 import { dayKey } from "@/lib/dates";

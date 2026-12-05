@@ -1,3 +1,4 @@
+/** @file When a cached `ExchangeRateCache` row is still fresh. */
 export const RATES_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // upstream updates daily
 
 // Rates for recent dates can still change (published late in the day, or the

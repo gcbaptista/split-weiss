@@ -1,3 +1,7 @@
+/**
+ * @file Builds the JSON snapshots stored in `ExpenseAuditLog`: full state on delete, delta on
+ * update.
+ */
 import type {
   ExpenseDelta,
   ExpenseSplitSnapshot,

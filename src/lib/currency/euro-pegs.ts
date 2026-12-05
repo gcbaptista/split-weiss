@@ -1,3 +1,4 @@
+/** @file Fixed rates for legacy currencies replaced by the euro. */
 /**
  * Currencies replaced by the euro, at their irrevocable conversion rate (units
  * per 1 EUR). The rates API stops quoting them after the changeover.

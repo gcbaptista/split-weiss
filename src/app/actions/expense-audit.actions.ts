@@ -1,3 +1,7 @@
+/**
+ * @file Server actions for expense history: read an expense's or a member's audit log and revert an
+ * entry.
+ */
 "use server";
 
 import { auditLogSelect, toAuditEntries } from "@/lib/audit/expense-history";

@@ -1,3 +1,4 @@
+/** @file Revalidation of all pages of a group after a mutation. */
 import { revalidatePath } from "next/cache";
 
 /**

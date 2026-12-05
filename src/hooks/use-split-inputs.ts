@@ -1,3 +1,7 @@
+/**
+ * @file Split rows of the expense form (included, locked, amount, percentage) and the splits they
+ * produce.
+ */
 import Decimal from "decimal.js";
 import { useMemo, useState } from "react";
 

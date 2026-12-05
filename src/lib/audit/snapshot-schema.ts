@@ -1,3 +1,4 @@
+/** @file Zod schema that parses `ExpenseAuditLog.snapshot` JSON read from the database. */
 import "@/lib/zod-config";
 
 import { z } from "zod";

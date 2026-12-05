@@ -4,6 +4,25 @@ import nextTs from "eslint-config-next/typescript";
 import prettierConfig from "eslint-config-prettier";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 
+/** Requires a leading `@file` comment that states the module's scope. */
+const requireFileOverview = {
+  meta: { type: "suggestion", schema: [] },
+  create(context) {
+    return {
+      Program(node) {
+        const [first] = context.sourceCode.getAllComments();
+        const isLeading = first && first.range[0] <= (node.body[0]?.range[0] ?? Infinity);
+        if (!isLeading || !first.value.includes("@file")) {
+          context.report({
+            loc: { line: 1, column: 0 },
+            message: "Start the file with a /** @file … */ comment describing its scope.",
+          });
+        }
+      },
+    };
+  },
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -21,6 +40,12 @@ const eslintConfig = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ["src/lib/**/*.ts", "src/hooks/**/*.ts", "src/app/actions/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    plugins: { local: { rules: { "require-file-overview": requireFileOverview } } },
+    rules: { "local/require-file-overview": "error" },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
