@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { getMemberAuditLog } from "@/app/actions/expense.actions";
+import { getMemberAuditLog } from "@/app/actions/expense-audit.actions";
 import { addMember, removeMember, renameMember } from "@/app/actions/member.actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";

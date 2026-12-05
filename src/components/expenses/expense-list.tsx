@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { deleteExpense, revertExpense } from "@/app/actions/expense.actions";
+import { deleteExpense } from "@/app/actions/expense.actions";
+import { revertExpense } from "@/app/actions/expense-audit.actions";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useGroupContext } from "@/contexts/group-context";
 import { useExpenseFilters } from "@/hooks/use-expense-filters";

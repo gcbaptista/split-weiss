@@ -1,10 +1,15 @@
-import type { ExpenseDelta, ExpenseSplitSnapshot, ExpenseStateSnapshot } from "@/types/audit";
+import type {
+  ExpenseDelta,
+  ExpenseSplitSnapshot,
+  ExpenseStateSnapshot,
+  SplitMode,
+} from "@/types/audit";
 
 interface ExpenseInput {
   title: string;
   amount: { toString(): string };
   currency: string;
-  splitMode: string;
+  splitMode: SplitMode;
   excludeFromBalances: boolean;
   date: Date;
   payerId: string;
@@ -38,7 +43,7 @@ export function buildStateSnapshot(
     title: expense.title,
     amount: expense.amount.toString(),
     currency: expense.currency,
-    splitMode: expense.splitMode as ExpenseStateSnapshot["splitMode"],
+    splitMode: expense.splitMode,
     excludeFromBalances: expense.excludeFromBalances,
     date: expense.date.toISOString(),
     payerId: expense.payerId,

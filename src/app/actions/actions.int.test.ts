@@ -3,13 +3,8 @@ import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 
 import { actAsDevice, cookieJar } from "../../../test/device";
-import {
-  createExpense,
-  deleteExpense,
-  getExpenseAuditLog,
-  revertExpense,
-  updateExpense,
-} from "./expense.actions";
+import { createExpense, deleteExpense, updateExpense } from "./expense.actions";
+import { getExpenseAuditLog, revertExpense } from "./expense-audit.actions";
 import {
   addAndIdentifyAsMember,
   createGroup,
