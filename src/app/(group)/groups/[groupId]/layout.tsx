@@ -94,7 +94,8 @@ export default async function GroupLayout({ children, params }: GroupLayoutProps
 
         <IosInstallPrompt />
 
-        <div className="pt-4 pb-20 md:pb-4">{children}</div>
+        {/* Room below the content on mobile to scroll past the tab bar and the add-expense FAB. */}
+        <div className="pt-4 pb-40 md:pb-4">{children}</div>
 
         <MobileTabBar groupId={groupId} />
 

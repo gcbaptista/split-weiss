@@ -113,7 +113,7 @@ export function SettlementPairs({ debts, settlements }: SettlementPairsProps) {
         (b.fromUserId === highlightedUserId || b.toUserId === highlightedUserId);
       if (aRelevant && !bRelevant) return -1;
       if (!aRelevant && bRelevant) return 1;
-      return parseFloat(b.debt.amount) - parseFloat(a.debt.amount);
+      return new Decimal(b.debt.amount).comparedTo(a.debt.amount);
     }
     return 0;
   });

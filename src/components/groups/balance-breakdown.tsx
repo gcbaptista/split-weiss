@@ -1,10 +1,11 @@
 "use client";
+import Decimal from "decimal.js";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useGroupContext } from "@/contexts/group-context";
-import { convertToGroup } from "@/lib/currency/converter";
+import { memberHistory } from "@/lib/balances/member-history";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import type { ExchangeRates } from "@/types/currency";
 import type { ExpenseBreakdownClient, SettlementBreakdownClient } from "@/types/database";
@@ -27,16 +28,6 @@ interface BalanceBreakdownProps {
   memberSpend: MemberSpend[];
   grandTotal: string;
   ratesByDate: Record<string, ExchangeRates>;
-}
-
-interface MemberTransaction {
-  id: string;
-  type: "expense" | "settlement";
-  date: Date;
-  expense?: ExpenseBreakdownClient;
-  settlement?: SettlementBreakdownClient;
-  impactGroupCurrency: number;
-  runningBalance: number;
 }
 
 export function BalanceBreakdown({
@@ -72,75 +63,15 @@ export function BalanceBreakdown({
   const spendMap = new Map(memberSpend.map((s) => [s.userId, s]));
 
   const rateMap = new Map(Object.entries(ratesByDate));
-  // The page only renders this when every rate is available.
-  const toGroup = (amount: { toString(): string }, from: string, date: Date) =>
-    parseFloat((convertToGroup(amount.toString(), from, date, currency, rateMap) ?? 0).toString());
-
-  function buildMemberTransactions(memberId: string): MemberTransaction[] {
-    const items: Omit<MemberTransaction, "runningBalance">[] = [];
-
-    for (const expense of expenses) {
-      const isPayer = expense.payerId === memberId;
-      const hasSplit = expense.splits.some((s) => s.userId === memberId);
-      if (!isPayer && !hasSplit) continue;
-
-      const date = new Date(expense.date);
-      const memberSplit = expense.splits.find((s) => s.userId === memberId);
-      const paidConverted = isPayer ? toGroup(expense.amount, expense.currency, date) : 0;
-      const shareConverted = memberSplit ? toGroup(memberSplit.amount, expense.currency, date) : 0;
-
-      items.push({
-        id: `expense-${expense.id}`,
-        type: "expense",
-        date: new Date(expense.date),
-        expense,
-        impactGroupCurrency: paidConverted - shareConverted,
-      });
-    }
-
-    for (const settlement of settlements) {
-      const isFrom = settlement.fromUserId === memberId;
-      const isTo = settlement.toUserId === memberId;
-      if (!isFrom && !isTo) continue;
-
-      const amtConverted = toGroup(
-        settlement.amount,
-        settlement.currency,
-        new Date(settlement.date)
-      );
-
-      items.push({
-        id: `settlement-${settlement.id}`,
-        type: "settlement",
-        date: new Date(settlement.date),
-        settlement,
-        impactGroupCurrency: isFrom ? amtConverted : -amtConverted,
-      });
-    }
-
-    // Sort by date ascending to compute running balance correctly
-    items.sort((a, b) => a.date.getTime() - b.date.getTime());
-
-    // Compute running balance (oldest first)
-    let running = 0;
-    const withBalance = items.map((item) => {
-      running += item.impactGroupCurrency;
-      return { ...item, runningBalance: running };
-    });
-
-    // Reverse so newest transactions appear first
-    withBalance.reverse();
-    return withBalance;
-  }
+  const zero = new Decimal(0);
+  const cents = new Decimal("0.005");
 
   const sortedMembers = [...members].sort((a, b) => {
     if (highlightedUserId) {
       if (a.id === highlightedUserId) return -1;
       if (b.id === highlightedUserId) return 1;
     }
-    const aPaid = parseFloat(spendMap.get(a.id)?.paid ?? "0");
-    const bPaid = parseFloat(spendMap.get(b.id)?.paid ?? "0");
-    return bPaid - aPaid;
+    return new Decimal(spendMap.get(b.id)?.paid ?? 0).comparedTo(spendMap.get(a.id)?.paid ?? 0);
   });
 
   return (
@@ -159,10 +90,11 @@ export function BalanceBreakdown({
           const isExpanded = expandedMembers.has(member.id);
           const isHighlightedUser = member.id === highlightedUserId;
 
-          const transactions = buildMemberTransactions(member.id);
+          // The page only renders this when every rate is available.
+          const transactions = memberHistory(member.id, expenses, settlements, currency, rateMap);
           const transactionCount = transactions.length;
           const netAmount = balance?.netAmount ?? "0";
-          const netValue = parseFloat(netAmount);
+          const netValue = new Decimal(netAmount);
 
           return (
             <li
@@ -193,11 +125,11 @@ export function BalanceBreakdown({
                 <span
                   className={cn(
                     "text-base font-semibold tabular-nums shrink-0",
-                    netValue > 0 && "text-green-800 dark:text-green-400",
-                    netValue < 0 && "text-red-600 dark:text-red-400"
+                    netValue.gt(zero) && "text-green-800 dark:text-green-400",
+                    netValue.lt(zero) && "text-red-600 dark:text-red-400"
                   )}
                 >
-                  {netValue > 0 && "+"}
+                  {netValue.gt(zero) && "+"}
                   {formatCurrency(netAmount, currency)}
                 </span>
               </div>
@@ -220,10 +152,10 @@ export function BalanceBreakdown({
                   {isExpanded && (
                     <div className="divide-y border-t">
                       {transactions.map((tx) => {
-                        const impact = tx.impactGroupCurrency;
+                        const impact = tx.impact;
                         const bal = tx.runningBalance;
 
-                        if (tx.type === "expense" && tx.expense) {
+                        if (tx.kind === "expense") {
                           const expense = tx.expense;
                           const isPayer = expense.payerId === member.id;
                           const payerName = isPayer
@@ -251,15 +183,15 @@ export function BalanceBreakdown({
                                 <span
                                   className={cn(
                                     "text-sm font-semibold tabular-nums",
-                                    bal > 0.005 && "text-green-800 dark:text-green-400",
-                                    bal < -0.005 && "text-red-600 dark:text-red-400"
+                                    bal.gt(cents) && "text-green-800 dark:text-green-400",
+                                    bal.lt(cents.negated()) && "text-red-600 dark:text-red-400"
                                   )}
                                 >
-                                  {bal > 0.005 && "+"}
+                                  {bal.gt(cents) && "+"}
                                   {formatCurrency(bal.toFixed(2), currency)}
                                 </span>
                                 <p className={cn("text-[10px] tabular-nums text-muted-foreground")}>
-                                  {impact > 0.005 && "+"}
+                                  {impact.gt(cents) && "+"}
                                   {formatCurrency(impact.toFixed(2), currency)}
                                 </p>
                               </div>
@@ -267,7 +199,7 @@ export function BalanceBreakdown({
                           );
                         }
 
-                        if (tx.type === "settlement" && tx.settlement) {
+                        if (tx.kind === "settlement") {
                           const settlement = tx.settlement;
                           const isPayer = settlement.fromUserId === member.id;
                           const otherUser = isPayer ? settlement.toUser : settlement.fromUser;
@@ -302,23 +234,21 @@ export function BalanceBreakdown({
                                 <span
                                   className={cn(
                                     "text-sm font-semibold tabular-nums",
-                                    bal > 0.005 && "text-green-800 dark:text-green-400",
-                                    bal < -0.005 && "text-red-600 dark:text-red-400"
+                                    bal.gt(cents) && "text-green-800 dark:text-green-400",
+                                    bal.lt(cents.negated()) && "text-red-600 dark:text-red-400"
                                   )}
                                 >
-                                  {bal > 0.005 && "+"}
+                                  {bal.gt(cents) && "+"}
                                   {formatCurrency(bal.toFixed(2), currency)}
                                 </span>
                                 <p className={cn("text-[10px] tabular-nums text-muted-foreground")}>
-                                  {impact > 0.005 && "+"}
+                                  {impact.gt(cents) && "+"}
                                   {formatCurrency(impact.toFixed(2), currency)}
                                 </p>
                               </div>
                             </div>
                           );
                         }
-
-                        return null;
                       })}
                     </div>
                   )}
