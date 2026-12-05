@@ -7,6 +7,9 @@ import { CURRENCIES } from "@/lib/currency/constants";
 
 export const idSchema = z.string().trim().min(1).max(64);
 
+const NAME_LENGTH = "Name must be 1-100 characters";
+export const memberNameSchema = z.string().trim().min(1, NAME_LENGTH).max(100, NAME_LENGTH);
+
 // Accepts "12", "12.5", "12." and ".5"; no signs or exponents.
 const DECIMAL_RE = /^(\d{1,10}(\.\d*)?|\.\d+)$/;
 

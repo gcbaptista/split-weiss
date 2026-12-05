@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { RatesUnavailable, StaleRatesWarning } from "@/components/shared/rate-notices";
 import { calculateBalances } from "@/lib/balances/calculator";
 import { simplifyDebts } from "@/lib/balances/simplifier";
+import { rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpensesForCalculation } from "@/lib/data/expenses";
 import { getGroupSettlementHistory } from "@/lib/data/settlements";
@@ -32,10 +33,10 @@ export default async function SettlementsPage({ params }: PageProps) {
     );
   }
 
-  const dates = [
-    ...new Set([...expenses, ...settlements].map((item) => item.date.toISOString().slice(0, 10))),
-  ];
-  const { ratesByDate, staleDates } = await fetchRatesMap(group.currency, [...dates, "latest"]);
+  const { ratesByDate, staleDates } = await fetchRatesMap(
+    group.currency,
+    rateDatesFor([...expenses, ...settlements], group.currency)
+  );
 
   const result = calculateBalances(expenses, settlements, group.currency, ratesByDate);
   if (!result.ok) return <RatesUnavailable missing={result.missing} />;

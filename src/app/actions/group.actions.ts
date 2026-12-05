@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
+import { rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { db } from "@/lib/db";
 import {
@@ -10,12 +11,16 @@ import {
   registerDeviceAccess,
 } from "@/lib/device-token";
 import { getDeviceTokenFromCookies, setDeviceTokenCookie } from "@/lib/device-token-server";
+import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId, unlockGroupAccess } from "@/lib/group-access";
 import { hashPassword } from "@/lib/password";
 import { rememberRecentGroup } from "@/lib/recent-groups";
 import { revalidateGroupPages } from "@/lib/revalidate";
+import { idSchema } from "@/lib/validations/common";
 import {
+  addMemberSchema,
   createGroupSchema,
+  memberRefSchema,
   updateGroupPasswordSchema,
   updateGroupSchema,
   verifyGroupPasswordSchema,
@@ -45,11 +50,12 @@ export async function createGroup(formData: unknown): Promise<ActionResult<{ id:
   const parsed = createGroupSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
   try {
-    const { creatorName, password, emoji, ...groupData } = parsed.data;
+    const { creatorName, password, emoji, name, currency } = parsed.data;
     const passwordHash = password ? await hashPassword(password) : null;
     const group = await db.group.create({
       data: {
-        ...groupData,
+        name,
+        currency,
         emoji: emoji?.trim() ? emoji.trim() : null,
         passwordHash,
         members: {
@@ -70,9 +76,8 @@ export async function createGroup(formData: unknown): Promise<ActionResult<{ id:
     revalidatePath("/");
     revalidatePath("/groups");
     return { data: { id: group.id } };
-  } catch (error) {
-    console.error("createGroup failed", error);
-    return { error: "Failed to create group" };
+  } catch (e) {
+    return { error: toActionErrorMessage(e, "Failed to create group", "createGroup") };
   }
 }
 
@@ -104,6 +109,7 @@ export async function updateGroup(
     const group = await db.group.update({
       where: { id: groupId },
       data,
+      select: { id: true, name: true, emoji: true, currency: true },
     });
     const actorId = await getCurrentMemberId(groupId);
     await db.groupAuditLog.create({
@@ -123,16 +129,15 @@ export async function updateGroup(
       const newCurrency = group.currency;
       after(async () => {
         try {
-          const expenses = await db.expense.findMany({
-            where: { groupId },
-            select: { date: true },
-            distinct: ["date"],
-          });
-          const dates = [
-            ...new Set(expenses.map((e) => e.date.toISOString().slice(0, 10))),
-            "latest",
-          ];
-          await fetchRatesMap(newCurrency, dates);
+          const select = { date: true, currency: true };
+          const [expenses, settlements] = await Promise.all([
+            db.expense.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
+            db.settlement.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
+          ]);
+          await fetchRatesMap(
+            newCurrency,
+            rateDatesFor([...expenses, ...settlements], newCurrency)
+          );
         } catch {
           // Best-effort — pages will fetch on demand if this fails
         }
@@ -143,8 +148,7 @@ export async function updateGroup(
     revalidatePath("/groups");
     return { data: { id: group.id } };
   } catch (e) {
-    console.error("updateGroup failed", e);
-    return { error: "Failed to update group" };
+    return { error: toActionErrorMessage(e, "Failed to update group", "updateGroup") };
   }
 }
 
@@ -175,13 +179,14 @@ export async function unlockGroup(formData: unknown): Promise<ActionResult<{ suc
 
     return { data: { success: true } };
   } catch (e) {
-    console.error("verifyGroupPassword failed", e);
-    return { error: "Couldn't check the password" };
+    return { error: toActionErrorMessage(e, "Couldn't check the password", "unlockGroup") };
   }
 }
 
 export async function rememberRecentGroupVisit(groupId: string): Promise<void> {
-  await rememberRecentGroup(groupId);
+  const parsed = idSchema.safeParse(groupId);
+  if (!parsed.success || !(await canAccessGroup(parsed.data))) return;
+  await rememberRecentGroup(parsed.data);
 }
 
 export async function updateGroupPassword(
@@ -227,12 +232,19 @@ export async function updateGroupPassword(
     revalidateGroupPages(groupId);
     return { data: { success: true } };
   } catch (e) {
-    console.error("updateGroupPassword failed", e);
-    return { error: "Couldn't update the password" };
+    return {
+      error: toActionErrorMessage(e, "Couldn't update the password", "updateGroupPassword"),
+    };
   }
 }
 
 export async function resetIdentity(groupId: string): Promise<ActionResult> {
+  const parsed = idSchema.safeParse(groupId);
+  if (!parsed.success) return { error: "Couldn't find that group" };
+  if (!(await canAccessGroup(groupId))) {
+    return { error: "Can't access this group" };
+  }
+
   const deviceToken = await getDeviceTokenFromCookies();
   if (!deviceToken) return { error: "No device token found" };
 
@@ -245,14 +257,16 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    console.error("resetIdentity failed", e);
-    return { error: "Failed to reset identity" };
+    return { error: toActionErrorMessage(e, "Failed to reset identity", "resetIdentity") };
   }
 }
 
 // These create the DeviceAccess row the password check relies on, so a "locked"
 // device must be refused. The picker runs as "needs-identity", which is allowed.
 export async function identifyAsMember(groupId: string, memberId: string): Promise<ActionResult> {
+  const parsed = memberRefSchema.safeParse({ groupId, memberId });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
@@ -264,28 +278,33 @@ export async function identifyAsMember(groupId: string, memberId: string): Promi
   });
   if (!member) return { error: "Member not found in this group" };
 
-  const deviceToken = await ensureDeviceToken();
+  try {
+    const deviceToken = await ensureDeviceToken();
 
-  await db.deviceAccess.upsert({
-    where: { groupId_deviceToken: { groupId, deviceToken } },
-    create: { groupId, deviceToken, memberId },
-    update: { memberId },
-  });
+    await db.deviceAccess.upsert({
+      where: { groupId_deviceToken: { groupId, deviceToken } },
+      create: { groupId, deviceToken, memberId },
+      update: { memberId },
+    });
 
-  await cleanupDeviceAccessIfDue(groupId);
+    await cleanupDeviceAccessIfDue(groupId);
 
-  await rememberRecentGroup(groupId);
-  revalidateGroupPages(groupId);
-  return { data: undefined };
+    await rememberRecentGroup(groupId);
+    revalidateGroupPages(groupId);
+    return { data: undefined };
+  } catch (e) {
+    return { error: toActionErrorMessage(e, "Couldn't pick that person", "identifyAsMember") };
+  }
 }
 
 export async function addAndIdentifyAsMember(groupId: string, name: string): Promise<ActionResult> {
+  const parsed = addMemberSchema.safeParse({ groupId, name });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  const trimmed = parsed.data.name;
+
   if (!(await canAccessGroup(groupId))) {
     return { error: "Can't access this group" };
   }
-
-  const trimmed = name.trim();
-  if (!trimmed || trimmed.length > 100) return { error: "Name must be 1-100 characters" };
 
   const existing = await db.groupMember.findUnique({
     where: { groupId_name: { groupId, name: trimmed } },
@@ -311,7 +330,8 @@ export async function addAndIdentifyAsMember(groupId: string, name: string): Pro
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    console.error("addAndIdentifyAsMember failed", e);
-    return { error: "Couldn't add you to the group" };
+    return {
+      error: toActionErrorMessage(e, "Couldn't add you to the group", "addAndIdentifyAsMember"),
+    };
   }
 }

@@ -96,3 +96,17 @@ export function rateCoverage(
   }
   return { isApproximate, missing: [...missing.values()] };
 }
+
+/**
+ * The dates to request rates for so `items` can be converted, plus "latest" as the fallback.
+ * Empty when every item is already in the group currency.
+ */
+export function rateDatesFor(
+  items: { date: Date; currency: string }[],
+  groupCurrency: string
+): string[] {
+  const dates = new Set(
+    items.filter((i) => i.currency !== groupCurrency).map((i) => i.date.toISOString().slice(0, 10))
+  );
+  return dates.size === 0 ? [] : [...dates, "latest"];
+}

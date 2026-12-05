@@ -1,12 +1,12 @@
-export interface ExpenseSplitSnapshot {
+export type ExpenseSplitSnapshot = {
   userId: string;
   userName: string;
   amount: string;
   percentage: string | null;
   isLocked: boolean;
-}
+};
 
-export interface ExpenseStateSnapshot {
+export type ExpenseStateSnapshot = {
   title: string;
   amount: string;
   currency: string;
@@ -17,16 +17,16 @@ export interface ExpenseStateSnapshot {
   payerId: string;
   payerName: string;
   splits: ExpenseSplitSnapshot[];
-}
+};
 
 /** A single field change: what it was → what it became */
-export interface FieldChange<T = string> {
+export type FieldChange<T = string> = {
   from: T;
   to: T;
-}
+};
 
 /** Delta for an UPDATE: only the fields that actually changed */
-export interface ExpenseDelta {
+export type ExpenseDelta = {
   title?: FieldChange;
   amount?: FieldChange;
   currency?: FieldChange;
@@ -37,7 +37,7 @@ export interface ExpenseDelta {
   payerName?: FieldChange;
   /** If splits changed at all, store old and new arrays in full */
   splits?: FieldChange<ExpenseSplitSnapshot[]>;
-}
+};
 
 export type ExpenseSnapshot =
   | { action: "CREATED" }
