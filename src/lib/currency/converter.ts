@@ -97,6 +97,22 @@ export function rateCoverage(
   return { isApproximate, missing: [...missing.values()] };
 }
 
+/** `ratesByDate` keeping only the given currencies, to send less to the browser. */
+export function onlyCurrencies(
+  ratesByDate: RatesByDate,
+  currencies: ReadonlySet<string>
+): Record<string, ExchangeRates> {
+  return Object.fromEntries(
+    [...ratesByDate].map(([date, r]) => [
+      date,
+      {
+        ...r,
+        rates: Object.fromEntries(Object.entries(r.rates).filter(([c]) => currencies.has(c))),
+      },
+    ])
+  );
+}
+
 /**
  * The dates to request rates for so `items` can be converted, plus "latest" as the fallback.
  * Empty when every item is already in the group currency.
