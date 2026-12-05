@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { useCallback, useMemo, useState } from "react";
 
 import type { ExpenseWithSplitsClient } from "@/types/database";
@@ -90,9 +91,9 @@ export function useExpenseFilters({ expenses, currentMemberId }: UseExpenseFilte
         case "oldest":
           return new Date(a.date).getTime() - new Date(b.date).getTime();
         case "highest":
-          return parseFloat(b.amount) - parseFloat(a.amount);
+          return new Decimal(b.amount).comparedTo(a.amount);
         case "lowest":
-          return parseFloat(a.amount) - parseFloat(b.amount);
+          return new Decimal(a.amount).comparedTo(b.amount);
         case "newest":
         default:
           return new Date(b.date).getTime() - new Date(a.date).getTime();

@@ -4,6 +4,16 @@ import { useState } from "react";
 import { calculateLock, calculatePercentage, type SplitResult } from "@/lib/splitting";
 import type { ExpenseWithSplitsClient, MemberSummary, SplitMode } from "@/types/database";
 
+/** The typed amount as a positive Decimal, or null while it is empty, partial or not a number. */
+function parsePositiveAmount(value: string): Decimal | null {
+  try {
+    const amount = new Decimal(value);
+    return amount.isFinite() && amount.gt(0) ? amount : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface SplitInputState {
   userId: string;
   amount: string;
@@ -89,9 +99,9 @@ export function useSplitInputs({
     splits: SplitResult[] | null;
     splitError: string | null;
   } {
-    if (!watchAmount || parseFloat(watchAmount) <= 0) return { splits: null, splitError: null };
+    const total = parsePositiveAmount(watchAmount);
+    if (!total) return { splits: null, splitError: null };
     try {
-      const total = new Decimal(watchAmount);
       let result;
       if (splitMode === "PERCENTAGE") {
         const includedInputs = splitInputs
