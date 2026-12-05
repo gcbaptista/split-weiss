@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExchangeRates } from "@/types/currency";
 
-import { convert, convertToGroup, MissingRateError, rateCoverage } from "./converter";
+import { convert, convertToGroup, MissingRateError, rateCoverage, rateDatesFor } from "./converter";
 
 const day = new Date("2026-12-03T00:00:00Z");
 const ratesByDate = new Map<string, ExchangeRates>([
@@ -56,5 +56,25 @@ describe("rateCoverage", () => {
         ratesByDate
       )
     ).toEqual({ isApproximate: false, missing: [{ currency: "JPY", date: "2026-12-03" }] });
+  });
+});
+
+describe("rateDatesFor", () => {
+  const on = (date: string, currency: string) => ({
+    date: new Date(`${date}T00:00:00Z`),
+    currency,
+  });
+
+  it("asks only for the dates of foreign items, plus latest", () => {
+    expect(
+      rateDatesFor(
+        [on("2026-12-01", "EUR"), on("2026-12-02", "GBP"), on("2026-12-02", "USD")],
+        "EUR"
+      )
+    ).toEqual(["2026-12-02", "latest"]);
+  });
+
+  it("asks for nothing when everything is in the group currency", () => {
+    expect(rateDatesFor([on("2026-12-01", "EUR")], "EUR")).toEqual([]);
   });
 });

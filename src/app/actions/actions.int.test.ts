@@ -2,12 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "@/lib/db";
 
-import { actAsDevice } from "../../../test/device";
-import { createExpense, deleteExpense, revertExpense, updateExpense } from "./expense.actions";
+import { actAsDevice, cookieJar } from "../../../test/device";
+import {
+  createExpense,
+  deleteExpense,
+  getExpenseAuditLog,
+  revertExpense,
+  updateExpense,
+} from "./expense.actions";
 import {
   addAndIdentifyAsMember,
   createGroup,
   identifyAsMember,
+  rememberRecentGroupVisit,
+  resetIdentity,
   unlockGroup,
   updateGroup,
 } from "./group.actions";
@@ -145,6 +153,15 @@ describe("group passwords", () => {
     expect(await db.groupMember.count({ where: { name: "Mallory" } })).toBe(0);
   });
 
+  it("a device that hasn't unlocked can't reset an identity or list the group as recent", async () => {
+    const { groupId } = await groupAs("device-a", "Locked", "s3cret");
+
+    actAsDevice("attacker");
+    expect((await resetIdentity(groupId)).error).toBe("Can't access this group");
+    await rememberRecentGroupVisit(groupId);
+    expect(cookieJar.has("split-weiss-recent-groups")).toBe(false);
+  });
+
   it("refuses unlocking after 10 wrong passwords, even with the right one", async () => {
     const { groupId } = await groupAs("device-a", "Locked", "s3cret");
 
@@ -184,5 +201,56 @@ describe("undo", () => {
     expect(first.error).toBeUndefined();
     expect(second.error).toMatch(/already restored/);
     expect(await db.expense.count()).toBe(1);
+  });
+});
+
+describe("member names", () => {
+  it("are trimmed, and a blank name is refused everywhere", async () => {
+    const { groupId, aliceId } = await groupAs("device-a", "Trip");
+
+    expect((await addMember({ groupId, name: "   " })).error).toBe("Name must be 1-100 characters");
+    expect((await renameMember(groupId, aliceId, " ")).error).toBe("Name must be 1-100 characters");
+    expect((await addAndIdentifyAsMember(groupId, "  ")).error).toBe(
+      "Name must be 1-100 characters"
+    );
+
+    expect((await addMember({ groupId, name: "  Bob  " })).error).toBeUndefined();
+    expect(await db.groupMember.count({ where: { groupId, name: "Bob" } })).toBe(1);
+  });
+});
+
+describe("expense history", () => {
+  it("returns only the entry fields, and leaves out an unreadable snapshot", async () => {
+    const { groupId, aliceId } = await groupAs("device-a", "Trip");
+    const created = await createExpense(expenseInput(groupId, aliceId, [aliceId]));
+    const expenseId = created.data!.id;
+    await updateExpense(expenseId, {
+      ...expenseInput(groupId, aliceId, [aliceId]),
+      title: "Lunch",
+    });
+    const corrupt = await db.expenseAuditLog.create({
+      data: {
+        originalExpenseId: expenseId,
+        expenseId,
+        groupId,
+        action: "UPDATED",
+        snapshot: { action: "UPDATED", delta: { amount: 5 } },
+      },
+    });
+
+    const history = await getExpenseAuditLog(expenseId);
+
+    expect(history.data!.map((e) => e.snapshot.action)).toEqual(["UPDATED", "CREATED"]);
+    expect(Object.keys(history.data![0]!).sort()).toEqual([
+      "action",
+      "actor",
+      "createdAt",
+      "expenseId",
+      "groupId",
+      "id",
+      "originalExpenseId",
+      "snapshot",
+    ]);
+    expect((await revertExpense(corrupt.id)).error).toBe("This change can't be reverted");
   });
 });

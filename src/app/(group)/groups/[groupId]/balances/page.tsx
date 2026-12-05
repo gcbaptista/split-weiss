@@ -6,7 +6,7 @@ import { BalanceBreakdown } from "@/components/groups/balance-breakdown";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RatesUnavailable, StaleRatesWarning } from "@/components/shared/rate-notices";
 import { calculateBalances } from "@/lib/balances/calculator";
-import { convertToGroup } from "@/lib/currency/converter";
+import { convertToGroup, rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpensesForBreakdown } from "@/lib/data/expenses";
 import { getGroupSettlementsForBreakdown } from "@/lib/data/settlements";
@@ -36,10 +36,10 @@ export default async function BalancesPage({ params }: PageProps) {
     );
   }
 
-  const dates = [
-    ...new Set([...expenses, ...settlements].map((item) => item.date.toISOString().slice(0, 10))),
-  ];
-  const { ratesByDate, staleDates } = await fetchRatesMap(groupCurrency, [...dates, "latest"]);
+  const { ratesByDate, staleDates } = await fetchRatesMap(
+    groupCurrency,
+    rateDatesFor([...expenses, ...settlements], groupCurrency)
+  );
 
   const result = calculateBalances(expenses, settlements, groupCurrency, ratesByDate);
   if (!result.ok) return <RatesUnavailable missing={result.missing} />;

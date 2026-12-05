@@ -1,9 +1,11 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
 import { areGroupMembers } from "@/lib/group-members";
 import { revalidateGroupPages } from "@/lib/revalidate";
+import { idSchema } from "@/lib/validations/common";
 import { createSettlementSchema } from "@/lib/validations/settlement.schema";
 import type { ActionResult } from "@/types/api";
 
@@ -53,15 +55,17 @@ export async function createSettlement(formData: unknown): Promise<ActionResult<
     revalidateGroupPages(groupId);
     return { data: { id: settlement.id } };
   } catch (e) {
-    console.error("createSettlement failed", e);
-    return { error: "Failed to record settlement" };
+    return { error: toActionErrorMessage(e, "Failed to record settlement", "createSettlement") };
   }
 }
 
 export async function deleteSettlement(
   settlementId: string
 ): Promise<ActionResult<{ id: string }>> {
-  const settlement = await db.settlement.findUnique({ where: { id: settlementId } });
+  const parsed = idSchema.safeParse(settlementId);
+  if (!parsed.success) return { error: "Settlement not found" };
+
+  const settlement = await db.settlement.findUnique({ where: { id: parsed.data } });
   if (!settlement) return { error: "Settlement not found" };
 
   if (!(await canAccessGroup(settlement.groupId))) {
@@ -71,7 +75,7 @@ export async function deleteSettlement(
   try {
     const actorId = await getCurrentMemberId(settlement.groupId);
     await db.$transaction(async (tx) => {
-      await tx.settlement.delete({ where: { id: settlementId } });
+      await tx.settlement.delete({ where: { id: settlement.id } });
       await tx.groupAuditLog.create({
         data: {
           groupId: settlement.groupId,
@@ -90,7 +94,6 @@ export async function deleteSettlement(
     revalidateGroupPages(settlement.groupId);
     return { data: { id: settlement.id } };
   } catch (e) {
-    console.error("deleteSettlement failed", e);
-    return { error: "Failed to delete settlement" };
+    return { error: toActionErrorMessage(e, "Failed to delete settlement", "deleteSettlement") };
   }
 }

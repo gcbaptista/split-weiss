@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -29,7 +28,6 @@ type PasswordFormData = z.infer<typeof passwordSchema>;
 
 export function GroupUnlockPrompt({ groupId }: { groupId: string }) {
   const t = useTranslations("unlock");
-  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<PasswordFormData>({
     resolver: zodResolver(passwordSchema),
@@ -48,8 +46,8 @@ export function GroupUnlockPrompt({ groupId }: { groupId: string }) {
         return;
       }
 
+      // The action sets the device cookie, which re-renders the route.
       toast.success(t("unlocked"));
-      router.refresh();
     } catch {
       toast.error(t("couldNotOpen"));
       setIsSubmitting(false);
