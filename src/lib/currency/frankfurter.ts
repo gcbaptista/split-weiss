@@ -3,6 +3,7 @@ import type { ExchangeRates } from "@/types/currency";
 
 import { isRatesCacheFresh, RATES_CACHE_TTL_MS } from "./cache-freshness";
 import { withEuroPegs } from "./euro-pegs";
+import { type RateEntry, ratesAsOf } from "./rates-response";
 
 const BASE_URL = "https://api.frankfurter.dev/v2";
 
@@ -21,102 +22,33 @@ function toExchangeRates(base: string, date: string, rates: Record<string, numbe
   return { base, date, rates: withEuroPegs(base, rates) };
 }
 
-/**
- * Parse v2 array response into a rates-by-date map.
- * v2 returns: [{ date, base, quote, rate }, ...]
- */
-function parseV2Response(
-  data: Array<{ date: string; base: string; quote: string; rate: number }>
-): Map<string, Record<string, number>> {
-  const byDate = new Map<string, Record<string, number>>();
-  for (const entry of data) {
-    let rates = byDate.get(entry.date);
-    if (!rates) {
-      rates = {};
-      byDate.set(entry.date, rates);
-    }
-    rates[entry.quote] = entry.rate;
-  }
-  return byDate;
+function upsertRates(base: string, date: string, rates: Record<string, number>, fetchedAt: Date) {
+  return db.exchangeRateCache.upsert({
+    where: { baseCurrency_date: { baseCurrency: base, date } },
+    create: { baseCurrency: base, date, rates, fetchedAt },
+    update: { rates, fetchedAt },
+  });
+}
+
+async function fetchEntries(query: string): Promise<RateEntry[]> {
+  const res = await fetch(`${BASE_URL}/rates?${query}`, {
+    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
+  });
+  if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
+  return (await res.json()) as RateEntry[];
 }
 
 // ── Single-date fetch with dedup ───────────────────────────────────
 
-async function _doFetchLatest(base: string): Promise<ExchangeRates> {
-  const res = await fetch(`${BASE_URL}/rates?base=${base}`, {
-    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
-  });
-  if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
+/** Caches only the requested date: other dates in the response hold just the quotes last published then. */
+async function _doFetch(base: string, date: string): Promise<ExchangeRates> {
+  const query = date === "latest" ? `base=${base}` : `base=${base}&date=${date}`;
+  const entries = await fetchEntries(query);
+  const rates = ratesAsOf(entries, date);
+  if (Object.keys(rates).length === 0) throw new Error("No rates returned");
 
-  const data = await res.json();
-  const fetchedAt = new Date();
-  const byDate = parseV2Response(data);
-
-  // v2 latest can return multiple dates — use the most recent one
-  const sortedDates = [...byDate.keys()].sort();
-  const latestDate = sortedDates[sortedDates.length - 1];
-  const rates = latestDate ? byDate.get(latestDate) : undefined;
-  if (!latestDate || !rates) throw new Error("No rates returned");
-
-  // Cache under both "latest" and the actual date, plus any other dates returned
-  const writes = [
-    db.exchangeRateCache.upsert({
-      where: { baseCurrency_date: { baseCurrency: base, date: "latest" } },
-      create: { baseCurrency: base, date: "latest", rates, fetchedAt },
-      update: { rates, fetchedAt },
-    }),
-  ];
-  for (const [date, dateRates] of byDate) {
-    writes.push(
-      db.exchangeRateCache.upsert({
-        where: { baseCurrency_date: { baseCurrency: base, date } },
-        create: { baseCurrency: base, date, rates: dateRates, fetchedAt },
-        update: { rates: dateRates, fetchedAt },
-      })
-    );
-  }
-  await db.$transaction(writes);
-
-  return toExchangeRates(base, "latest", rates);
-}
-
-async function _doFetchDate(base: string, date: string): Promise<ExchangeRates> {
-  const res = await fetch(`${BASE_URL}/rates?base=${base}&date=${date}`, {
-    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
-  });
-  if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
-
-  const data = await res.json();
-  const fetchedAt = new Date();
-  const byDate = parseV2Response(data);
-
-  // v2 can return multiple dates — find the requested date, or closest
-  const rates = byDate.get(date);
-  const fallbackDate = [...byDate.keys()].sort().pop();
-  const effectiveRates = rates ?? (fallbackDate ? byDate.get(fallbackDate) : undefined);
-  if (!effectiveRates) throw new Error("No rates returned");
-
-  // Cache all returned dates
-  const writes = [...byDate.entries()].map(([d, r]) =>
-    db.exchangeRateCache.upsert({
-      where: { baseCurrency_date: { baseCurrency: base, date: d } },
-      create: { baseCurrency: base, date: d, rates: r, fetchedAt },
-      update: { rates: r, fetchedAt },
-    })
-  );
-  // Also cache under the originally requested date if not already present
-  if (!byDate.has(date)) {
-    writes.push(
-      db.exchangeRateCache.upsert({
-        where: { baseCurrency_date: { baseCurrency: base, date } },
-        create: { baseCurrency: base, date, rates: effectiveRates, fetchedAt },
-        update: { rates: effectiveRates, fetchedAt },
-      })
-    );
-  }
-  await db.$transaction(writes);
-
-  return toExchangeRates(base, date, effectiveRates);
+  await upsertRates(base, date, rates, new Date());
+  return toExchangeRates(base, date, rates);
 }
 
 /** Deduplicated single-date fetch. */
@@ -125,9 +57,7 @@ function fetchAndCacheRates(base: string, date: string): Promise<ExchangeRates> 
   const existing = inflight.get(key);
   if (existing) return existing;
 
-  const promise = (date === "latest" ? _doFetchLatest(base) : _doFetchDate(base, date)).finally(
-    () => inflight.delete(key)
-  );
+  const promise = _doFetch(base, date).finally(() => inflight.delete(key));
   inflight.set(key, promise);
   return promise;
 }
@@ -140,49 +70,17 @@ async function fetchAndCacheRange(
   toDate: string,
   neededDates: string[]
 ): Promise<Map<string, ExchangeRates>> {
-  const res = await fetch(`${BASE_URL}/rates?base=${base}&from=${fromDate}&to=${toDate}`, {
-    next: { revalidate: RATES_CACHE_TTL_MS / 1000 },
-  });
-  if (!res.ok) throw new Error(`Frankfurter API error: ${res.status}`);
-
-  const data = await res.json();
+  const entries = await fetchEntries(`base=${base}&from=${fromDate}&to=${toDate}`);
   const fetchedAt = new Date();
-  const byDate = parseV2Response(data);
   const result = new Map<string, ExchangeRates>();
-  const neededSet = new Set(neededDates);
+  const writes: ReturnType<typeof upsertRates>[] = [];
 
-  // Only cache the dates we actually need, not every date in the range
-  const writes: ReturnType<typeof db.exchangeRateCache.upsert>[] = [];
-  for (const [date, rates] of byDate) {
-    if (neededSet.has(date)) {
-      result.set(date, toExchangeRates(base, date, rates));
-      writes.push(
-        db.exchangeRateCache.upsert({
-          where: { baseCurrency_date: { baseCurrency: base, date } },
-          create: { baseCurrency: base, date, rates, fetchedAt },
-          update: { rates, fetchedAt },
-        })
-      );
-    }
-  }
-
-  // For needed dates not in the response (weekends/holidays), use the closest prior date
-  for (const needed of neededDates) {
-    if (!result.has(needed)) {
-      const sortedDates = [...byDate.keys()].sort();
-      const closest = sortedDates.filter((d) => d <= needed).pop() ?? sortedDates[0];
-      const rates = closest ? byDate.get(closest) : undefined;
-      if (rates) {
-        result.set(needed, toExchangeRates(base, needed, rates));
-        writes.push(
-          db.exchangeRateCache.upsert({
-            where: { baseCurrency_date: { baseCurrency: base, date: needed } },
-            create: { baseCurrency: base, date: needed, rates, fetchedAt },
-            update: { rates, fetchedAt },
-          })
-        );
-      }
-    }
+  // Weekends and holidays get the last rate published before them.
+  for (const date of neededDates) {
+    const rates = ratesAsOf(entries, date);
+    if (Object.keys(rates).length === 0) continue;
+    result.set(date, toExchangeRates(base, date, rates));
+    writes.push(upsertRates(base, date, rates, fetchedAt));
   }
 
   if (writes.length > 0) {
