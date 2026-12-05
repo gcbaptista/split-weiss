@@ -2,7 +2,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import type { ComponentProps } from "react";
+import { useForm, useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 
 import { createGroup } from "@/app/actions/group.actions";
@@ -36,59 +37,34 @@ export function GroupForm() {
 
   async function onSubmit(data: CreateGroupInput) {
     const result = await createGroup(data);
-    if (result.error) {
+    if (!result.data) {
       toast.error(result.error);
       return;
     }
     toast.success(t("groupCreated"));
-    router.push(`/groups/${result.data!.id}`);
+    router.push(`/groups/${result.data.id}`);
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
+        <TextField
           name="creatorName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("yourName")}</FormLabel>
-              <FormControl>
-                <Input placeholder={t("yourNamePlaceholder")} autoComplete="name" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t("yourName")}
+          placeholder={t("yourNamePlaceholder")}
+          autoComplete="name"
         />
-        <FormField
-          control={form.control}
+        <TextField
           name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("groupName")}</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder={t("groupNamePlaceholder")}
-                  autoComplete="organization"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t("groupName")}
+          placeholder={t("groupNamePlaceholder")}
+          autoComplete="organization"
         />
-        <FormField
-          control={form.control}
+        <TextField
           name="emoji"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("emoji")}</FormLabel>
-              <FormControl>
-                <Input placeholder={t("emojiPlaceholder")} maxLength={4} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t("emoji")}
+          placeholder={t("emojiPlaceholder")}
+          maxLength={4}
         />
         <FormField
           control={form.control}
@@ -103,29 +79,44 @@ export function GroupForm() {
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
+        <TextField
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("password")}</FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  placeholder={t("passwordPlaceholder")}
-                  autoComplete="new-password"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-              <p className="text-xs text-muted-foreground">{t("passwordHint")}</p>
-            </FormItem>
-          )}
+          type="password"
+          label={t("password")}
+          placeholder={t("passwordPlaceholder")}
+          hint={t("passwordHint")}
+          autoComplete="new-password"
         />
         <Button type="submit" disabled={form.formState.isSubmitting} className="w-full">
           {form.formState.isSubmitting ? t("creating") : t("createGroup")}
         </Button>
       </form>
     </Form>
+  );
+}
+
+type TextFieldProps = {
+  name: "creatorName" | "name" | "emoji" | "password";
+  label: string;
+  hint?: string;
+} & Omit<ComponentProps<typeof Input>, "name">;
+
+function TextField({ name, label, hint, ...inputProps }: TextFieldProps) {
+  const { control } = useFormContext<CreateGroupInput>();
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <Input {...inputProps} {...field} />
+          </FormControl>
+          <FormMessage />
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </FormItem>
+      )}
+    />
   );
 }

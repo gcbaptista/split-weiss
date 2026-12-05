@@ -60,89 +60,36 @@ function StepNumber({ n }: { n: number }) {
   );
 }
 
-function IosSafariSteps() {
-  return (
-    <ol className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-      <li className="flex items-center gap-2">
-        <StepNumber n={1} />
-        <span>
-          Tap <EllipsisVertical className="inline h-3.5 w-3.5 -mt-0.5 text-primary" /> in the
-          toolbar, then <Share className="inline h-3.5 w-3.5 -mt-0.5 text-primary" />{" "}
-          <strong className="text-foreground">Share</strong>
-        </span>
-      </li>
-      <li className="flex items-center gap-2">
-        <StepNumber n={2} />
-        <span>
-          Tap <strong className="text-foreground">View More</strong>, then{" "}
-          <strong className="text-foreground">+ Add to Home Screen</strong>
-        </span>
-      </li>
-      <li className="flex items-center gap-2">
-        <StepNumber n={3} />
-        <span>
-          Tap <strong className="text-foreground">Add</strong> — done! 🍺
-        </span>
-      </li>
-    </ol>
-  );
-}
+const STEP_KEYS = {
+  "ios-safari": ["iosSafariStep1", "iosSafariStep2", "iosSafariStep3"],
+  "ios-chrome": ["iosChromeStep1", "iosChromeStep2", "iosChromeStep3"],
+  android: ["androidStep1", "androidStep2", "androidStep3"],
+} as const;
 
-function IosChromeSteps() {
-  return (
-    <ol className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-      <li className="flex items-center gap-2">
-        <StepNumber n={1} />
-        <span>
-          Tap the <Share className="inline h-3.5 w-3.5 -mt-0.5 text-primary" /> Share button in
-          Chrome
-        </span>
-      </li>
-      <li className="flex items-center gap-2">
-        <StepNumber n={2} />
-        <span>
-          Tap <strong className="text-foreground">Add to Home Screen</strong>
-        </span>
-      </li>
-      <li className="flex items-center gap-2">
-        <StepNumber n={3} />
-        <span>
-          Tap <strong className="text-foreground">Add</strong> — done! 🍺
-        </span>
-      </li>
-    </ol>
-  );
-}
+const ICON_CLASS = "inline h-3.5 w-3.5 -mt-0.5 text-primary";
 
-function AndroidSteps() {
+function InstallSteps({ platform }: { platform: NonNullable<Platform> }) {
+  const t = useTranslations("install");
   return (
     <ol className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-      <li className="flex items-center gap-2">
-        <StepNumber n={1} />
-        <span>
-          Tap the <EllipsisVertical className="inline h-3.5 w-3.5 -mt-0.5 text-primary" /> menu in
-          Chrome
-        </span>
-      </li>
-      <li className="flex items-center gap-2">
-        <StepNumber n={2} />
-        <span>
-          Tap <strong className="text-foreground">Add to Home screen</strong> or{" "}
-          <strong className="text-foreground">Install app</strong>
-        </span>
-      </li>
-      <li className="flex items-center gap-2">
-        <StepNumber n={3} />
-        <span>
-          Tap <strong className="text-foreground">Install</strong> — done! 🍺
-        </span>
-      </li>
+      {STEP_KEYS[platform].map((key, i) => (
+        <li key={key} className="flex items-center gap-2">
+          <StepNumber n={i + 1} />
+          <span>
+            {t.rich(key, {
+              ellipsis: () => <EllipsisVertical className={ICON_CLASS} />,
+              share: () => <Share className={ICON_CLASS} />,
+            })}
+          </span>
+        </li>
+      ))}
     </ol>
   );
 }
 
 export function IosInstallPrompt() {
   const t = useTranslations("install");
+  const tc = useTranslations("common");
   const installState = useSyncExternalStore(
     () => () => {},
     () => {
@@ -174,7 +121,7 @@ export function IosInstallPrompt() {
       <button
         onClick={dismiss}
         className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
-        aria-label="Dismiss"
+        aria-label={tc("dismiss")}
       >
         <X className="h-4 w-4" />
       </button>
@@ -182,9 +129,7 @@ export function IosInstallPrompt() {
       <div className="pr-6">
         <p className="text-sm font-semibold">{t("title")}</p>
         <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{t("subtitle")}</p>
-        {platform === "ios-safari" && <IosSafariSteps />}
-        {platform === "ios-chrome" && <IosChromeSteps />}
-        {platform === "android" && <AndroidSteps />}
+        <InstallSteps platform={platform} />
       </div>
     </div>
   );

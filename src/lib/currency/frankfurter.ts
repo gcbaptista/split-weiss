@@ -1,3 +1,7 @@
+/**
+ * @file Fetches exchange rates from the Frankfurter API, cached per base currency and date in the
+ * database.
+ */
 import { db } from "@/lib/db";
 import type { ExchangeRates } from "@/types/currency";
 

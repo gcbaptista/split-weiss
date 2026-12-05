@@ -1,3 +1,4 @@
+/** @file Reduces net balances to a short list of who-pays-whom transactions. */
 import Decimal from "decimal.js";
 
 import type { NetBalance } from "./calculator";

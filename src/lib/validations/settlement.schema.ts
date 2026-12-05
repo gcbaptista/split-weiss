@@ -1,3 +1,4 @@
+/** @file Zod schema for settlement input. */
 import { z } from "zod";
 
 import { currencySchema, dateStringSchema, idSchema, positiveAmountSchema } from "./common";

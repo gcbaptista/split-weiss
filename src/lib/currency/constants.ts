@@ -1,3 +1,4 @@
+/** @file Supported currencies: codes, names and symbols. */
 interface CurrencyInfo {
   name: string;
   symbol: string;

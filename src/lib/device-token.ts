@@ -1,3 +1,4 @@
+/** @file Device tokens and `DeviceAccess` rows: creation, claiming and pruning of stale devices. */
 import { randomBytes } from "crypto";
 import { after } from "next/server";
 

@@ -1,3 +1,4 @@
+/** @file LOCK split mode: fixed amounts, remainder shared equally by unlocked members. */
 import Decimal from "decimal.js";
 
 import { UserFacingError } from "@/lib/errors";

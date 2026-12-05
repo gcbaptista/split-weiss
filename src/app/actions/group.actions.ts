@@ -1,3 +1,7 @@
+/**
+ * @file Server actions for groups: create, update settings, password lock/unlock and recent-group
+ * tracking.
+ */
 "use server";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -5,12 +9,8 @@ import { after } from "next/server";
 import { rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { db } from "@/lib/db";
-import {
-  cleanupDeviceAccessIfDue,
-  generateDeviceToken,
-  registerDeviceAccess,
-} from "@/lib/device-token";
-import { getDeviceTokenFromCookies, setDeviceTokenCookie } from "@/lib/device-token-server";
+import { registerDeviceAccess } from "@/lib/device-token";
+import { ensureDeviceToken } from "@/lib/device-token-server";
 import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId, unlockGroupAccess } from "@/lib/group-access";
 import { hashPassword } from "@/lib/password";
@@ -18,22 +18,12 @@ import { rememberRecentGroup } from "@/lib/recent-groups";
 import { revalidateGroupPages } from "@/lib/revalidate";
 import { idSchema } from "@/lib/validations/common";
 import {
-  addMemberSchema,
   createGroupSchema,
-  memberRefSchema,
   updateGroupPasswordSchema,
   updateGroupSchema,
   verifyGroupPasswordSchema,
 } from "@/lib/validations/group.schema";
 import type { ActionResult } from "@/types/api";
-
-async function ensureDeviceToken(): Promise<string> {
-  const existing = await getDeviceTokenFromCookies();
-  if (existing) return existing;
-  const token = generateDeviceToken();
-  await setDeviceTokenCookie(token);
-  return token;
-}
 
 async function trustCurrentDeviceForGroup(groupId: string, memberId?: string) {
   const deviceToken = await ensureDeviceToken();
@@ -81,6 +71,20 @@ export async function createGroup(formData: unknown): Promise<ActionResult<{ id:
   }
 }
 
+/** Warms the rates cache for a group's new currency. Best effort: pages fetch on demand anyway. */
+async function prefetchGroupRates(groupId: string, currency: string) {
+  try {
+    const select = { date: true, currency: true };
+    const [expenses, settlements] = await Promise.all([
+      db.expense.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
+      db.settlement.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
+    ]);
+    await fetchRatesMap(currency, rateDatesFor([...expenses, ...settlements], currency));
+  } catch {
+    // Ignored: the next page load fetches what is missing.
+  }
+}
+
 export async function updateGroup(
   groupId: string,
   formData: unknown
@@ -102,46 +106,35 @@ export async function updateGroup(
     }
     if (parsed.data.currency !== undefined) data.currency = parsed.data.currency;
 
-    const old = await db.group.findUnique({
-      where: { id: groupId },
-      select: { name: true, emoji: true, currency: true },
-    });
-    const group = await db.group.update({
-      where: { id: groupId },
-      data,
-      select: { id: true, name: true, emoji: true, currency: true },
-    });
-    const actorId = await getCurrentMemberId(groupId);
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "GROUP_UPDATED",
-        details: {
-          from: { name: old?.name, emoji: old?.emoji, currency: old?.currency },
-          to: { name: group.name, emoji: group.emoji, currency: group.currency },
+    const [old, actorId] = await Promise.all([
+      db.group.findUnique({
+        where: { id: groupId },
+        select: { name: true, emoji: true, currency: true },
+      }),
+      getCurrentMemberId(groupId),
+    ]);
+    const group = await db.$transaction(async (tx) => {
+      const updated = await tx.group.update({
+        where: { id: groupId },
+        data,
+        select: { id: true, name: true, emoji: true, currency: true },
+      });
+      await tx.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "GROUP_UPDATED",
+          details: {
+            from: { name: old?.name, emoji: old?.emoji, currency: old?.currency },
+            to: { name: updated.name, emoji: updated.emoji, currency: updated.currency },
+          },
         },
-      },
+      });
+      return updated;
     });
 
-    // Pre-fetch rates for the new currency after the response is sent.
     if (old?.currency && group.currency !== old.currency) {
-      const newCurrency = group.currency;
-      after(async () => {
-        try {
-          const select = { date: true, currency: true };
-          const [expenses, settlements] = await Promise.all([
-            db.expense.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
-            db.settlement.findMany({ where: { groupId }, select, distinct: ["date", "currency"] }),
-          ]);
-          await fetchRatesMap(
-            newCurrency,
-            rateDatesFor([...expenses, ...settlements], newCurrency)
-          );
-        } catch {
-          // Best-effort — pages will fetch on demand if this fails
-        }
-      });
+      after(() => prefetchGroupRates(groupId, group.currency));
     }
 
     revalidateGroupPages(groupId);
@@ -204,134 +197,35 @@ export async function updateGroupPassword(
     const { password } = parsed.data;
     const passwordHash = password ? await hashPassword(password) : null;
 
-    const actorId = await getCurrentMemberId(groupId);
+    const [actorId, deviceToken] = await Promise.all([
+      getCurrentMemberId(groupId),
+      ensureDeviceToken(),
+    ]);
 
-    await db.group.update({
-      where: { id: groupId },
-      data: { passwordHash },
-    });
-
-    // Setting a password signs out every other device; this one keeps its identity.
-    if (passwordHash) {
-      const deviceToken = await ensureDeviceToken();
-      await db.deviceAccess.deleteMany({
-        where: { groupId, deviceToken: { not: deviceToken } },
+    await db.$transaction(async (tx) => {
+      await tx.group.update({ where: { id: groupId }, data: { passwordHash } });
+      // Setting a password signs out every other device; this one keeps its identity.
+      if (passwordHash) {
+        await tx.deviceAccess.deleteMany({
+          where: { groupId, deviceToken: { not: deviceToken } },
+        });
+      }
+      await tx.groupAuditLog.create({
+        data: {
+          groupId,
+          actorId,
+          action: "GROUP_PASSWORD_CHANGED",
+          details: { hasPassword: !!passwordHash },
+        },
       });
-      await trustCurrentDeviceForGroup(groupId); // upsert keeps this device's memberId
-    }
-
-    await db.groupAuditLog.create({
-      data: {
-        groupId,
-        actorId,
-        action: "GROUP_PASSWORD_CHANGED",
-        details: { hasPassword: !!passwordHash },
-      },
     });
+    if (passwordHash) await trustCurrentDeviceForGroup(groupId); // upsert keeps its memberId
 
     revalidateGroupPages(groupId);
     return { data: { success: true } };
   } catch (e) {
     return {
       error: toActionErrorMessage(e, "Couldn't update the password", "updateGroupPassword"),
-    };
-  }
-}
-
-export async function resetIdentity(groupId: string): Promise<ActionResult> {
-  const parsed = idSchema.safeParse(groupId);
-  if (!parsed.success) return { error: "Couldn't find that group" };
-  if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
-  }
-
-  const deviceToken = await getDeviceTokenFromCookies();
-  if (!deviceToken) return { error: "No device token found" };
-
-  try {
-    await db.deviceAccess.update({
-      where: { groupId_deviceToken: { groupId, deviceToken } },
-      data: { memberId: null },
-    });
-
-    revalidateGroupPages(groupId);
-    return { data: undefined };
-  } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to reset identity", "resetIdentity") };
-  }
-}
-
-// These create the DeviceAccess row the password check relies on, so a "locked"
-// device must be refused. The picker runs as "needs-identity", which is allowed.
-export async function identifyAsMember(groupId: string, memberId: string): Promise<ActionResult> {
-  const parsed = memberRefSchema.safeParse({ groupId, memberId });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
-
-  if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
-  }
-
-  // Verify the member belongs to this group
-  const member = await db.groupMember.findFirst({
-    where: { id: memberId, groupId },
-    select: { id: true },
-  });
-  if (!member) return { error: "Member not found in this group" };
-
-  try {
-    const deviceToken = await ensureDeviceToken();
-
-    await db.deviceAccess.upsert({
-      where: { groupId_deviceToken: { groupId, deviceToken } },
-      create: { groupId, deviceToken, memberId },
-      update: { memberId },
-    });
-
-    await cleanupDeviceAccessIfDue(groupId);
-
-    await rememberRecentGroup(groupId);
-    revalidateGroupPages(groupId);
-    return { data: undefined };
-  } catch (e) {
-    return { error: toActionErrorMessage(e, "Couldn't pick that person", "identifyAsMember") };
-  }
-}
-
-export async function addAndIdentifyAsMember(groupId: string, name: string): Promise<ActionResult> {
-  const parsed = addMemberSchema.safeParse({ groupId, name });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
-  const trimmed = parsed.data.name;
-
-  if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
-  }
-
-  const existing = await db.groupMember.findUnique({
-    where: { groupId_name: { groupId, name: trimmed } },
-  });
-  if (existing) return { error: "Someone with that name is already in this group" };
-
-  try {
-    const member = await db.groupMember.create({
-      data: { groupId, name: trimmed },
-    });
-
-    const deviceToken = await ensureDeviceToken();
-
-    await db.deviceAccess.upsert({
-      where: { groupId_deviceToken: { groupId, deviceToken } },
-      create: { groupId, deviceToken, memberId: member.id },
-      update: { memberId: member.id },
-    });
-
-    await cleanupDeviceAccessIfDue(groupId);
-
-    await rememberRecentGroup(groupId);
-    revalidateGroupPages(groupId);
-    return { data: undefined };
-  } catch (e) {
-    return {
-      error: toActionErrorMessage(e, "Couldn't add you to the group", "addAndIdentifyAsMember"),
     };
   }
 }

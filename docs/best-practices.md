@@ -68,6 +68,8 @@ Also:
 - Reverts must be idempotent and consistent. A deletion can only be restored once, and a revert is
   refused if the result wouldn't add up (splits ≠ amount) or references people no longer in the
   group.
+- Delete with undo through `useUndoableDelete` (`src/hooks/use-undoable-delete.ts`): it hides the
+  item at once, shows the undo toast and ignores a second tap while restoring.
 
 ## Validation (`src/lib/validations/`)
 
@@ -91,6 +93,10 @@ Also:
   the dates that were asked for.
 - A "today" chosen by the user uses `todayLocalDate()`, not `new Date().toISOString()` (that gives
   the UTC day).
+- Stored dates are calendar days at UTC midnight. Use the helpers in `src/lib/dates.ts`: `dayKey()`
+  for the `YYYY-MM-DD` key, `formatDay()` to display (formats in UTC) and `addDays()`. Compare days
+  as `YYYY-MM-DD` strings, never with local-time getters. Unit tests run with
+  `TZ=America/New_York` to catch off-by-one-day bugs.
 
 ## Database safety
 
@@ -140,6 +146,9 @@ Also:
 - Don't justify alternatives that were considered, or mention what used to be there ("instead of
   …", "no longer …", "the old bug …"). History belongs in commit messages and PR descriptions.
 - Keep comments short: one or two lines. Test names describe the behaviour, not a comparison.
+- Every module in `src/lib/`, `src/hooks/` and `src/app/actions/` starts with a
+  `/** @file … */` comment: one or two lines on what the file is responsible for. ESLint enforces
+  it (`local/require-file-overview`). Components and route files don't need one.
 
 ## React and components
 
@@ -150,6 +159,11 @@ Also:
 - Keep coupling low: presentational components take props. The parent decides where the data comes
   from.
 - Use early returns and guard clauses for error conditions.
+- Keep files under ~300 lines and functions under ~50 (components: treat it as a signal). Past
+  that, move pure logic to `lib/<domain>/` (testable without React), state to a hook in `hooks/`,
+  and repeated or self-contained UI to its own component.
+- UI text comes from `src/messages/*.json` via next-intl, aria-labels included. Add each key to
+  every language file.
 - Make UI mobile-first and responsive with Tailwind and shadcn/ui. Keep it accessible
   (`jsx-a11y` runs through `eslint-config-next`).
 

@@ -2,123 +2,114 @@
 
 import { Eye, EyeOff, Lock, LockOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { updateGroupPassword } from "@/app/actions/group.actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MIN_PASSWORD_LENGTH } from "@/lib/validations/group.schema";
 
 interface GroupPasswordSettingsProps {
   groupId: string;
   hasPassword: boolean;
 }
 
-export function GroupPasswordSettings({
-  groupId,
-  hasPassword: initialHasPassword,
-}: GroupPasswordSettingsProps) {
+export function GroupPasswordSettings({ groupId, hasPassword }: GroupPasswordSettingsProps) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [hasPassword, setHasPassword] = useState(initialHasPassword);
+  const [isSaving, setIsSaving] = useState(false);
+  const isValid = password.length >= MIN_PASSWORD_LENGTH;
 
-  async function handleSetPassword() {
-    if (!password.trim() || password.length < 4) {
-      toast.error(t("minPasswordLength"));
+  /** Sets the password, or removes it with `null`. The page re-renders with the new state. */
+  async function save(newPassword: string | null) {
+    setIsSaving(true);
+    const result = await updateGroupPassword(groupId, { password: newPassword });
+    setIsSaving(false);
+    if (result.error) {
+      toast.error(result.error);
       return;
     }
-
-    setSaving(true);
-    const result = await updateGroupPassword(groupId, { password });
-    setSaving(false);
-
-    if (result.error) {
-      toast.error(result.error);
-    } else {
-      toast.success(t("passwordSaved"));
-      setHasPassword(true);
-      setPassword("");
-    }
-  }
-
-  async function handleRemovePassword() {
-    setSaving(true);
-    const result = await updateGroupPassword(groupId, { password: null });
-    setSaving(false);
-
-    if (result.error) {
-      toast.error(result.error);
-    } else {
-      toast.success(t("passwordRemoved"));
-      setHasPassword(false);
-      setPassword("");
-    }
+    toast.success(newPassword ? t("passwordSaved") : t("passwordRemoved"));
+    setPassword("");
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 text-sm">
         {hasPassword ? (
-          <>
-            <Lock className="h-4 w-4 text-green-800 dark:text-green-400" />
-            <span className="font-medium">{t("passwordRequired")}</span>
-          </>
+          <Lock className="h-4 w-4 text-green-800 dark:text-green-400" />
         ) : (
-          <>
-            <LockOpen className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium">{t("noPassword")}</span>
-          </>
+          <LockOpen className="h-4 w-4 text-muted-foreground" />
         )}
+        <span className="font-medium">{hasPassword ? t("passwordRequired") : t("noPassword")}</span>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="group-password">
-          {hasPassword ? t("changePassword") : t("addPassword")}
-        </Label>
-        <div className="relative">
-          <Input
-            id="group-password"
-            type={showPassword ? "text" : "password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={hasPassword ? t("newPasswordPlaceholder") : t("passwordPlaceholder")}
-            autoComplete="new-password"
-            maxLength={100}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-            aria-pressed={showPassword}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {hasPassword ? t("changePasswordHint") : t("addPasswordHint")}
-        </p>
-      </div>
+      <PasswordField
+        label={hasPassword ? t("changePassword") : t("addPassword")}
+        placeholder={hasPassword ? t("newPasswordPlaceholder") : t("passwordPlaceholder")}
+        hint={hasPassword ? t("changePasswordHint") : t("addPasswordHint")}
+        value={password}
+        onChange={setPassword}
+      />
 
       <div className="flex gap-2">
-        <Button
-          onClick={handleSetPassword}
-          disabled={!password.trim() || password.length < 4 || saving}
-          size="sm"
-        >
-          {saving ? tc("saving") : hasPassword ? t("savePassword") : t("addPassword")}
+        <Button onClick={() => save(password)} disabled={!isValid || isSaving} size="sm">
+          {isSaving ? tc("saving") : hasPassword ? t("savePassword") : t("addPassword")}
         </Button>
-
         {hasPassword && (
-          <Button onClick={handleRemovePassword} disabled={saving} variant="outline" size="sm">
+          <Button onClick={() => save(null)} disabled={isSaving} variant="outline" size="sm">
             {t("removePassword")}
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+function PasswordField({
+  label,
+  placeholder,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  hint: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const t = useTranslations("settings");
+  const id = useId();
+  const [isVisible, setIsVisible] = useState(false);
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Input
+          id={id}
+          type={isVisible ? "text" : "password"}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          autoComplete="new-password"
+          maxLength={100}
+        />
+        <button
+          type="button"
+          onClick={() => setIsVisible((v) => !v)}
+          aria-label={isVisible ? t("hidePassword") : t("showPassword")}
+          aria-pressed={isVisible}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+        >
+          {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }

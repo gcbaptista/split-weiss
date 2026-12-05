@@ -27,7 +27,10 @@
     "language": "Langue",
     "currency": "Devise",
     "ratesUnavailableTitle": "Impossible de calculer les soldes pour le moment",
-    "ratesUnavailableDescription": "Aucun taux de change n'a pu être récupéré pour ces devises et dates. Réessaie plus tard."
+    "ratesUnavailableDescription": "Aucun taux de change n'a pu être récupéré pour ces devises et dates. Réessaie plus tard.",
+    "dismiss": "Fermer",
+    "toggleTheme": "Changer de thème",
+    "close": "Fermer"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -172,7 +175,13 @@
     "lockAmount": "Verrouiller le montant",
     "unlockAmount": "Déverrouiller le montant",
     "lockPercentage": "Verrouiller le pourcentage",
-    "unlockPercentage": "Déverrouiller le pourcentage"
+    "unlockPercentage": "Déverrouiller le pourcentage",
+    "sortLabel": "Trier les dépenses",
+    "groupLabel": "Regrouper les dépenses",
+    "filterByPayer": "Filtrer par payeur",
+    "filterByParticipant": "Filtrer par participant",
+    "filterByCurrency": "Filtrer par devise",
+    "expenseActions": "Actions de la dépense"
   },
   "balances": {
     "tabLabel": "Soldes",
@@ -246,7 +255,6 @@
     "removePassword": "Supprimer le mot de passe",
     "passwordSaved": "Mot de passe enregistré",
     "passwordRemoved": "Mot de passe supprimé",
-    "minPasswordLength": "Utilise au moins 4 caractères",
     "members": "Membres",
     "membersDescription": "N'importe qui dans le groupe peut ajouter ou supprimer des personnes.",
     "namePlaceholder": "Nom",
@@ -265,7 +273,8 @@
     "identityReset": "Identité réinitialisée — choisis qui tu es.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
-    "qrCodeTitle": "Code QR pour rejoindre {name}"
+    "qrCodeTitle": "Code QR pour rejoindre {name}",
+    "memberActions": "Actions du membre"
   },
   "error": {
     "somethingWentWrong": "Quelque chose s'est mal passé",
@@ -297,18 +306,19 @@
     "paidByLabel": "Payé par",
     "splitModeLabel": "Mode de partage",
     "dateLabel": "Date",
-    "splitsLabel": "Parts"
+    "splitsLabel": "Parts",
+    "revertChange": "Annuler cette modification"
   },
   "install": {
     "title": "Installer SplitWeiss",
     "subtitle": "Profite de l'expérience complète — ajoute à l'écran d'accueil :",
-    "iosSafariStep1": "Appuie sur {ellipsis} dans la barre d'outils, puis {share} Partager",
+    "iosSafariStep1": "Appuie sur <ellipsis></ellipsis> dans la barre d'outils, puis <share></share> Partager",
     "iosSafariStep2": "Appuie sur Voir Plus, puis + Ajouter à l'écran d'accueil",
     "iosSafariStep3": "Appuie sur Ajouter — c'est fait ! 🍺",
-    "iosChromeStep1": "Appuie sur le bouton {share} Partager dans Chrome",
+    "iosChromeStep1": "Appuie sur le bouton <share></share> Partager dans Chrome",
     "iosChromeStep2": "Appuie sur Ajouter à l'écran d'accueil",
     "iosChromeStep3": "Appuie sur Ajouter — c'est fait ! 🍺",
-    "androidStep1": "Appuie sur le menu {ellipsis} dans Chrome",
+    "androidStep1": "Appuie sur le menu <ellipsis></ellipsis> dans Chrome",
     "androidStep2": "Appuie sur Ajouter à l'écran d'accueil ou Installer l'appli",
     "androidStep3": "Appuie sur Installer — c'est fait ! 🍺"
   },

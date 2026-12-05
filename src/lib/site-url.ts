@@ -1,3 +1,4 @@
+/** @file Public origin of the app, for absolute URLs. */
 /** Public origin of the app. */
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL;

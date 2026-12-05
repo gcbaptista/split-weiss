@@ -27,7 +27,10 @@
     "language": "Taal",
     "currency": "Valuta",
     "ratesUnavailableTitle": "Saldi kunnen nu niet worden berekend",
-    "ratesUnavailableDescription": "Voor deze valuta's en datums kon geen wisselkoers worden opgehaald. Probeer het later opnieuw."
+    "ratesUnavailableDescription": "Voor deze valuta's en datums kon geen wisselkoers worden opgehaald. Probeer het later opnieuw.",
+    "dismiss": "Sluiten",
+    "toggleTheme": "Thema wisselen",
+    "close": "Sluiten"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -172,7 +175,13 @@
     "lockAmount": "Bedrag vergrendelen",
     "unlockAmount": "Bedrag ontgrendelen",
     "lockPercentage": "Percentage vergrendelen",
-    "unlockPercentage": "Percentage ontgrendelen"
+    "unlockPercentage": "Percentage ontgrendelen",
+    "sortLabel": "Uitgaven sorteren",
+    "groupLabel": "Uitgaven groeperen",
+    "filterByPayer": "Filteren op betaler",
+    "filterByParticipant": "Filteren op deelnemer",
+    "filterByCurrency": "Filteren op valuta",
+    "expenseActions": "Acties voor uitgave"
   },
   "balances": {
     "tabLabel": "Saldi",
@@ -246,7 +255,6 @@
     "removePassword": "Wachtwoord verwijderen",
     "passwordSaved": "Wachtwoord opgeslagen",
     "passwordRemoved": "Wachtwoord verwijderd",
-    "minPasswordLength": "Gebruik minimaal 4 tekens",
     "members": "Leden",
     "membersDescription": "Iedereen in de groep kan mensen toevoegen of verwijderen.",
     "namePlaceholder": "Naam",
@@ -265,7 +273,8 @@
     "identityReset": "Identiteit gereset — kies wie je bent.",
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
-    "qrCodeTitle": "QR-code om {name} te joinen"
+    "qrCodeTitle": "QR-code om {name} te joinen",
+    "memberActions": "Acties voor lid"
   },
   "error": {
     "somethingWentWrong": "Er is iets misgegaan",
@@ -297,18 +306,19 @@
     "paidByLabel": "Betaald door",
     "splitModeLabel": "Verdelingsmodus",
     "dateLabel": "Datum",
-    "splitsLabel": "Verdelingen"
+    "splitsLabel": "Verdelingen",
+    "revertChange": "Deze wijziging terugdraaien"
   },
   "install": {
     "title": "Installeer SplitWeiss",
     "subtitle": "Krijg de volledige app-ervaring — voeg toe aan je startscherm:",
-    "iosSafariStep1": "Tik op {ellipsis} in de werkbalk, dan op {share} Delen",
+    "iosSafariStep1": "Tik op <ellipsis></ellipsis> in de werkbalk, dan op <share></share> Delen",
     "iosSafariStep2": "Tik op Meer, dan op + Zet op beginscherm",
     "iosSafariStep3": "Tik op Voeg toe — klaar! 🍺",
-    "iosChromeStep1": "Tik op de {share} Deel-knop in Chrome",
+    "iosChromeStep1": "Tik op de <share></share> Deel-knop in Chrome",
     "iosChromeStep2": "Tik op Toevoegen aan startscherm",
     "iosChromeStep3": "Tik op Toevoegen — klaar! 🍺",
-    "androidStep1": "Tik op het {ellipsis} menu in Chrome",
+    "androidStep1": "Tik op het <ellipsis></ellipsis> menu in Chrome",
     "androidStep2": "Tik op Toevoegen aan startscherm of App installeren",
     "androidStep3": "Tik op Installeren — klaar! 🍺"
   },

@@ -1,3 +1,4 @@
+/** @file Data access layer: settlement reads for group pages (history, breakdown). */
 import "server-only";
 
 import { db } from "@/lib/db";

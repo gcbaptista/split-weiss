@@ -27,7 +27,10 @@
     "language": "Sprache",
     "currency": "Währung",
     "ratesUnavailableTitle": "Salden können gerade nicht berechnet werden",
-    "ratesUnavailableDescription": "Für diese Währungen und Daten konnte kein Wechselkurs abgerufen werden. Versuche es später erneut."
+    "ratesUnavailableDescription": "Für diese Währungen und Daten konnte kein Wechselkurs abgerufen werden. Versuche es später erneut.",
+    "dismiss": "Schließen",
+    "toggleTheme": "Design wechseln",
+    "close": "Schließen"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -172,7 +175,13 @@
     "lockAmount": "Betrag sperren",
     "unlockAmount": "Betrag entsperren",
     "lockPercentage": "Prozentsatz sperren",
-    "unlockPercentage": "Prozentsatz entsperren"
+    "unlockPercentage": "Prozentsatz entsperren",
+    "sortLabel": "Ausgaben sortieren",
+    "groupLabel": "Ausgaben gruppieren",
+    "filterByPayer": "Nach Zahler filtern",
+    "filterByParticipant": "Nach Teilnehmer filtern",
+    "filterByCurrency": "Nach Währung filtern",
+    "expenseActions": "Aktionen für Ausgabe"
   },
   "balances": {
     "tabLabel": "Salden",
@@ -246,7 +255,6 @@
     "removePassword": "Passwort entfernen",
     "passwordSaved": "Passwort gespeichert",
     "passwordRemoved": "Passwort entfernt",
-    "minPasswordLength": "Verwende mindestens 4 Zeichen",
     "members": "Mitglieder",
     "membersDescription": "Jeder in der Gruppe kann Personen hinzufügen oder entfernen.",
     "namePlaceholder": "Name",
@@ -265,7 +273,8 @@
     "identityReset": "Identität zurückgesetzt — wähle, wer du bist.",
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
-    "qrCodeTitle": "QR-Code zum Beitreten von {name}"
+    "qrCodeTitle": "QR-Code zum Beitreten von {name}",
+    "memberActions": "Aktionen für Mitglied"
   },
   "error": {
     "somethingWentWrong": "Etwas ist schiefgelaufen",
@@ -297,18 +306,19 @@
     "paidByLabel": "Bezahlt von",
     "splitModeLabel": "Aufteilungsmodus",
     "dateLabel": "Datum",
-    "splitsLabel": "Aufteilungen"
+    "splitsLabel": "Aufteilungen",
+    "revertChange": "Diese Änderung rückgängig machen"
   },
   "install": {
     "title": "SplitWeiss installieren",
     "subtitle": "Hol dir die volle App-Erfahrung — zum Startbildschirm hinzufügen:",
-    "iosSafariStep1": "Tippe auf {ellipsis} in der Symbolleiste, dann auf {share} Teilen",
+    "iosSafariStep1": "Tippe auf <ellipsis></ellipsis> in der Symbolleiste, dann auf <share></share> Teilen",
     "iosSafariStep2": "Tippe auf Mehr, dann auf + Zum Home-Bildschirm",
     "iosSafariStep3": "Tippe auf Hinzufügen — fertig! 🍺",
-    "iosChromeStep1": "Tippe auf den {share} Teilen-Button in Chrome",
+    "iosChromeStep1": "Tippe auf den <share></share> Teilen-Button in Chrome",
     "iosChromeStep2": "Tippe auf Zum Startbildschirm hinzufügen",
     "iosChromeStep3": "Tippe auf Hinzufügen — fertig! 🍺",
-    "androidStep1": "Tippe auf das {ellipsis} Menü in Chrome",
+    "androidStep1": "Tippe auf das <ellipsis></ellipsis> Menü in Chrome",
     "androidStep2": "Tippe auf Zum Startbildschirm hinzufügen oder App installieren",
     "androidStep3": "Tippe auf Installieren — fertig! 🍺"
   },

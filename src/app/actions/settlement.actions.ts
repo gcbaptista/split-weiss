@@ -1,3 +1,4 @@
+/** @file Server actions that record and delete settlements (payments between members). */
 "use server";
 
 import { db } from "@/lib/db";

@@ -1,3 +1,6 @@
+/**
+ * @file Zod primitives shared by every schema: ids, names, amounts, percentages, dates, currencies.
+ */
 import "@/lib/zod-config";
 
 import Decimal from "decimal.js";
