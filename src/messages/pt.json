@@ -27,7 +27,9 @@
     "language": "Idioma",
     "currency": "Moeda",
     "ratesUnavailableTitle": "Não é possível calcular os saldos agora",
-    "ratesUnavailableDescription": "Não foi possível obter a taxa de câmbio para estas moedas e datas. Tenta novamente mais tarde."
+    "ratesUnavailableDescription": "Não foi possível obter a taxa de câmbio para estas moedas e datas. Tenta novamente mais tarde.",
+    "dismiss": "Fechar",
+    "toggleTheme": "Mudar tema"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -177,7 +179,8 @@
     "groupLabel": "Agrupar despesas",
     "filterByPayer": "Filtrar por pagador",
     "filterByParticipant": "Filtrar por participante",
-    "filterByCurrency": "Filtrar por moeda"
+    "filterByCurrency": "Filtrar por moeda",
+    "expenseActions": "Ações da despesa"
   },
   "balances": {
     "tabLabel": "Saldos",
@@ -309,13 +312,13 @@
   "install": {
     "title": "Instalar SplitWeiss",
     "subtitle": "Obtém a experiência completa — adiciona ao ecrã inicial:",
-    "iosSafariStep1": "Toca em {ellipsis} na barra de ferramentas, depois em {share} Partilhar",
+    "iosSafariStep1": "Toca em <ellipsis></ellipsis> na barra de ferramentas, depois em <share></share> Partilhar",
     "iosSafariStep2": "Toca em Ver Mais, depois em + Adicionar ao Ecrã Inicial",
     "iosSafariStep3": "Toca em Adicionar — feito! 🍺",
-    "iosChromeStep1": "Toca no botão {share} Partilhar no Chrome",
+    "iosChromeStep1": "Toca no botão <share></share> Partilhar no Chrome",
     "iosChromeStep2": "Toca em Adicionar ao Ecrã Inicial",
     "iosChromeStep3": "Toca em Adicionar — feito! 🍺",
-    "androidStep1": "Toca no menu {ellipsis} no Chrome",
+    "androidStep1": "Toca no menu <ellipsis></ellipsis> no Chrome",
     "androidStep2": "Toca em Adicionar ao ecrã inicial ou Instalar app",
     "androidStep3": "Toca em Instalar — feito! 🍺"
   },

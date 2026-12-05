@@ -39,7 +39,7 @@ export function ExpenseActionsMenu({
             variant="ghost"
             size="icon"
             className={`${btnCls} text-muted-foreground hover:text-foreground`}
-            aria-label="Expense actions"
+            aria-label={t("expenseActions")}
           />
         }
       >

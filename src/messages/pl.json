@@ -27,7 +27,9 @@
     "language": "Język",
     "currency": "Waluta",
     "ratesUnavailableTitle": "Nie można teraz obliczyć sald",
-    "ratesUnavailableDescription": "Nie udało się pobrać kursu wymiany dla tych walut i dat. Spróbuj ponownie później."
+    "ratesUnavailableDescription": "Nie udało się pobrać kursu wymiany dla tych walut i dat. Spróbuj ponownie później.",
+    "dismiss": "Zamknij",
+    "toggleTheme": "Zmień motyw"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -177,7 +179,8 @@
     "groupLabel": "Grupuj wydatki",
     "filterByPayer": "Filtruj według płacącego",
     "filterByParticipant": "Filtruj według uczestnika",
-    "filterByCurrency": "Filtruj według waluty"
+    "filterByCurrency": "Filtruj według waluty",
+    "expenseActions": "Działania wydatku"
   },
   "balances": {
     "tabLabel": "Salda",
@@ -309,13 +312,13 @@
   "install": {
     "title": "Zainstaluj SplitWeiss",
     "subtitle": "Uzyskaj pełne doświadczenie — dodaj do ekranu głównego:",
-    "iosSafariStep1": "Dotknij {ellipsis} na pasku narzędzi, potem {share} Udostępnij",
+    "iosSafariStep1": "Dotknij <ellipsis></ellipsis> na pasku narzędzi, potem <share></share> Udostępnij",
     "iosSafariStep2": "Dotknij Zobacz więcej, potem + Dodaj do ekranu głównego",
     "iosSafariStep3": "Dotknij Dodaj — gotowe! 🍺",
-    "iosChromeStep1": "Dotknij przycisku {share} Udostępnij w Chrome",
+    "iosChromeStep1": "Dotknij przycisku <share></share> Udostępnij w Chrome",
     "iosChromeStep2": "Dotknij Dodaj do ekranu głównego",
     "iosChromeStep3": "Dotknij Dodaj — gotowe! 🍺",
-    "androidStep1": "Dotknij menu {ellipsis} w Chrome",
+    "androidStep1": "Dotknij menu <ellipsis></ellipsis> w Chrome",
     "androidStep2": "Dotknij Dodaj do ekranu głównego lub Zainstaluj aplikację",
     "androidStep3": "Dotknij Zainstaluj — gotowe! 🍺"
   },

@@ -27,7 +27,9 @@
     "language": "Language",
     "currency": "Currency",
     "ratesUnavailableTitle": "Balances can't be calculated right now",
-    "ratesUnavailableDescription": "No exchange rate could be fetched for these currencies and dates. Try again later."
+    "ratesUnavailableDescription": "No exchange rate could be fetched for these currencies and dates. Try again later.",
+    "dismiss": "Dismiss",
+    "toggleTheme": "Toggle theme"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -177,7 +179,8 @@
     "groupLabel": "Group expenses",
     "filterByPayer": "Filter by payer",
     "filterByParticipant": "Filter by participant",
-    "filterByCurrency": "Filter by currency"
+    "filterByCurrency": "Filter by currency",
+    "expenseActions": "Expense actions"
   },
   "balances": {
     "tabLabel": "Balances",
@@ -309,13 +312,13 @@
   "install": {
     "title": "Install SplitWeiss",
     "subtitle": "Get the full app experience — add to your home screen:",
-    "iosSafariStep1": "Tap {ellipsis} in the toolbar, then {share} Share",
+    "iosSafariStep1": "Tap <ellipsis></ellipsis> in the toolbar, then <share></share> Share",
     "iosSafariStep2": "Tap View More, then + Add to Home Screen",
     "iosSafariStep3": "Tap Add — done! 🍺",
-    "iosChromeStep1": "Tap the {share} Share button in Chrome",
+    "iosChromeStep1": "Tap the <share></share> Share button in Chrome",
     "iosChromeStep2": "Tap Add to Home Screen",
     "iosChromeStep3": "Tap Add — done! 🍺",
-    "androidStep1": "Tap the {ellipsis} menu in Chrome",
+    "androidStep1": "Tap the <ellipsis></ellipsis> menu in Chrome",
     "androidStep2": "Tap Add to Home screen or Install app",
     "androidStep3": "Tap Install — done! 🍺"
   },

@@ -27,7 +27,9 @@
     "language": "Taal",
     "currency": "Valuta",
     "ratesUnavailableTitle": "Saldi kunnen nu niet worden berekend",
-    "ratesUnavailableDescription": "Voor deze valuta's en datums kon geen wisselkoers worden opgehaald. Probeer het later opnieuw."
+    "ratesUnavailableDescription": "Voor deze valuta's en datums kon geen wisselkoers worden opgehaald. Probeer het later opnieuw.",
+    "dismiss": "Sluiten",
+    "toggleTheme": "Thema wisselen"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -177,7 +179,8 @@
     "groupLabel": "Uitgaven groeperen",
     "filterByPayer": "Filteren op betaler",
     "filterByParticipant": "Filteren op deelnemer",
-    "filterByCurrency": "Filteren op valuta"
+    "filterByCurrency": "Filteren op valuta",
+    "expenseActions": "Acties voor uitgave"
   },
   "balances": {
     "tabLabel": "Saldi",
@@ -309,13 +312,13 @@
   "install": {
     "title": "Installeer SplitWeiss",
     "subtitle": "Krijg de volledige app-ervaring — voeg toe aan je startscherm:",
-    "iosSafariStep1": "Tik op {ellipsis} in de werkbalk, dan op {share} Delen",
+    "iosSafariStep1": "Tik op <ellipsis></ellipsis> in de werkbalk, dan op <share></share> Delen",
     "iosSafariStep2": "Tik op Meer, dan op + Zet op beginscherm",
     "iosSafariStep3": "Tik op Voeg toe — klaar! 🍺",
-    "iosChromeStep1": "Tik op de {share} Deel-knop in Chrome",
+    "iosChromeStep1": "Tik op de <share></share> Deel-knop in Chrome",
     "iosChromeStep2": "Tik op Toevoegen aan startscherm",
     "iosChromeStep3": "Tik op Toevoegen — klaar! 🍺",
-    "androidStep1": "Tik op het {ellipsis} menu in Chrome",
+    "androidStep1": "Tik op het <ellipsis></ellipsis> menu in Chrome",
     "androidStep2": "Tik op Toevoegen aan startscherm of App installeren",
     "androidStep3": "Tik op Installeren — klaar! 🍺"
   },
