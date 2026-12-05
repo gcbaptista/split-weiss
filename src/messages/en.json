@@ -25,7 +25,9 @@
     "transaction": "{count, plural, one {# transaction} other {# transactions}}",
     "pastSettlement": "{count, plural, one {# past settlement} other {# past settlements}}",
     "language": "Language",
-    "currency": "Currency"
+    "currency": "Currency",
+    "ratesUnavailableTitle": "Balances can't be calculated right now",
+    "ratesUnavailableDescription": "No exchange rate could be fetched for these currencies and dates. Try again later."
   },
   "metadata": {
     "title": "SplitWeiss",

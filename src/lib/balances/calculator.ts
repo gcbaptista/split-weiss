@@ -1,7 +1,13 @@
 import Decimal from "decimal.js";
 
-import { convert } from "@/lib/currency/converter";
-import type { ExchangeRates } from "@/types/currency";
+import {
+  convertToGroup,
+  type MissingRate,
+  MissingRateError,
+  rateCoverage,
+  type RatesByDate,
+} from "@/lib/currency/converter";
+
 interface ExpenseInput {
   date: Date;
   currency: string;
@@ -23,77 +29,57 @@ export interface NetBalance {
   netAmount: Decimal;
 }
 
+export type BalancesResult =
+  | { ok: true; balances: Map<string, NetBalance>; isApproximate: boolean }
+  | { ok: false; missing: MissingRate[] };
+
+/** Net balance per member in the group currency. Refuses to guess when any rate is missing. */
 export function calculateBalances(
   expenses: ExpenseInput[],
   settlements: SettlementInput[],
   groupCurrency: string,
-  ratesByDate: Map<string, ExchangeRates>
-): Map<string, NetBalance> {
+  ratesByDate: RatesByDate
+): BalancesResult {
+  const coverage = rateCoverage([...expenses, ...settlements], groupCurrency, ratesByDate);
+  if (coverage.missing.length > 0) return { ok: false, missing: coverage.missing };
+
   const balances = new Map<string, NetBalance>();
 
   function getOrCreate(userId: string): NetBalance {
-    if (!balances.has(userId)) {
-      balances.set(userId, { userId, netAmount: new Decimal(0) });
+    let balance = balances.get(userId);
+    if (!balance) {
+      balance = { userId, netAmount: new Decimal(0) };
+      balances.set(userId, balance);
     }
-    return balances.get(userId)!;
+    return balance;
   }
 
-  function getRates(date: Date): ExchangeRates {
-    const dateStr = date.toISOString().slice(0, 10);
-    return (
-      ratesByDate.get(dateStr) ??
-      ratesByDate.get("latest") ?? {
-        base: groupCurrency,
-        date: "latest",
-        rates: {},
-      }
-    );
+  function toGroup(amount: { toString(): string }, currency: string, date: Date): Decimal {
+    const converted = convertToGroup(amount.toString(), currency, date, groupCurrency, ratesByDate);
+    if (!converted) throw new MissingRateError(currency, groupCurrency); // excluded by the coverage check
+    return converted;
   }
 
   for (const expense of expenses) {
-    const rates = getRates(expense.date);
-    // Payer paid the full amount → credit them
-    const paidConverted = convert(
-      expense.amount.toString(),
-      expense.currency,
-      groupCurrency,
-      rates
-    );
-    getOrCreate(expense.payerId).netAmount = getOrCreate(expense.payerId).netAmount.plus(
-      paidConverted
-    );
-
-    // Each split member owes their share → debit them
+    // Payer paid the full amount → credit them; each split member owes their share → debit them
+    const payer = getOrCreate(expense.payerId);
+    payer.netAmount = payer.netAmount.plus(toGroup(expense.amount, expense.currency, expense.date));
     for (const split of expense.splits) {
-      const owedConverted = convert(
-        split.amount.toString(),
-        expense.currency,
-        groupCurrency,
-        rates
-      );
-      getOrCreate(split.userId).netAmount = getOrCreate(split.userId).netAmount.minus(
-        owedConverted
+      const member = getOrCreate(split.userId);
+      member.netAmount = member.netAmount.minus(
+        toGroup(split.amount, expense.currency, expense.date)
       );
     }
   }
 
   for (const settlement of settlements) {
-    const rates = getRates(settlement.date);
-    const amtConverted = convert(
-      settlement.amount.toString(),
-      settlement.currency,
-      groupCurrency,
-      rates
-    );
-    // fromUser paid → credit them
-    getOrCreate(settlement.fromUserId).netAmount = getOrCreate(
-      settlement.fromUserId
-    ).netAmount.plus(amtConverted);
-    // toUser received → debit them
-    getOrCreate(settlement.toUserId).netAmount = getOrCreate(settlement.toUserId).netAmount.minus(
-      amtConverted
-    );
+    // fromUser paid → credit them; toUser received → debit them
+    const amount = toGroup(settlement.amount, settlement.currency, settlement.date);
+    const from = getOrCreate(settlement.fromUserId);
+    from.netAmount = from.netAmount.plus(amount);
+    const to = getOrCreate(settlement.toUserId);
+    to.netAmount = to.netAmount.minus(amount);
   }
 
-  return balances;
+  return { ok: true, balances, isApproximate: coverage.isApproximate };
 }

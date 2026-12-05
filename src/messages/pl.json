@@ -25,7 +25,9 @@
     "transaction": "{count, plural, one {# transakcja} few {# transakcje} other {# transakcji}}",
     "pastSettlement": "{count, plural, one {# poprzednie rozliczenie} few {# poprzednie rozliczenia} other {# poprzednich rozliczeń}}",
     "language": "Język",
-    "currency": "Waluta"
+    "currency": "Waluta",
+    "ratesUnavailableTitle": "Nie można teraz obliczyć sald",
+    "ratesUnavailableDescription": "Nie udało się pobrać kursu wymiany dla tych walut i dat. Spróbuj ponownie później."
   },
   "metadata": {
     "title": "SplitWeiss",

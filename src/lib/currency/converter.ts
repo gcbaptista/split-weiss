@@ -2,6 +2,20 @@ import Decimal from "decimal.js";
 
 import type { ExchangeRates } from "@/types/currency";
 
+export type RatesByDate = ReadonlyMap<string, ExchangeRates>;
+
+function quotes(rates: ExchangeRates, currency: string): boolean {
+  return currency === rates.base || typeof rates.rates[currency] === "number";
+}
+
+/** Thrown by `convert()` instead of guessing a rate. */
+export class MissingRateError extends Error {
+  constructor(from: string, to: string) {
+    super(`No exchange rate for ${from} → ${to}`);
+    this.name = "MissingRateError";
+  }
+}
+
 export function convert(
   amount: Decimal | string | number,
   from: string,
@@ -9,26 +23,76 @@ export function convert(
   rates: ExchangeRates
 ): Decimal {
   if (from === to) return new Decimal(amount);
-  const base = rates.base;
-  const r = rates.rates;
-  // All rates are relative to base currency
-  const fromRate = from === base ? new Decimal(1) : new Decimal(r[from] ?? 1);
-  const toRate = to === base ? new Decimal(1) : new Decimal(r[to] ?? 1);
-  // Triangulate: amount / fromRate * toRate
+  if (!quotes(rates, from) || !quotes(rates, to)) throw new MissingRateError(from, to);
+  const fromRate = from === rates.base ? new Decimal(1) : new Decimal(rates.rates[from]!);
+  const toRate = to === rates.base ? new Decimal(1) : new Decimal(rates.rates[to]!);
   return new Decimal(amount).div(fromRate).mul(toRate);
 }
 
-/** convert() silently uses 1:1 for a missing rate; use this to detect that and warn. */
-export function hasAllRates(
+export type RatePick = { rates: ExchangeRates; isApproximate: boolean };
+
+/**
+ * Rates to convert `currency` to `groupCurrency` for an item dated `date`: that day's rates if they
+ * quote the currency, else the latest rates (approximate). Undefined when neither has it.
+ */
+export function pickRates(
+  ratesByDate: RatesByDate,
+  date: Date,
+  currency: string,
+  groupCurrency: string
+): RatePick | undefined {
+  const covers = (r: ExchangeRates | undefined): r is ExchangeRates =>
+    r !== undefined && quotes(r, currency) && quotes(r, groupCurrency);
+
+  const exact = ratesByDate.get(date.toISOString().slice(0, 10));
+  if (covers(exact)) return { rates: exact, isApproximate: false };
+  const latest = ratesByDate.get("latest");
+  if (covers(latest)) return { rates: latest, isApproximate: true };
+  return undefined;
+}
+
+/** `amount` in the group currency, or undefined when no rate is available. */
+export function convertToGroup(
+  amount: Decimal | string | number,
+  currency: string,
+  date: Date,
+  groupCurrency: string,
+  ratesByDate: RatesByDate
+): Decimal | undefined {
+  if (currency === groupCurrency) return new Decimal(amount);
+  const pick = pickRates(ratesByDate, date, currency, groupCurrency);
+  return pick && convert(amount, currency, groupCurrency, pick.rates);
+}
+
+export interface MissingRate {
+  currency: string;
+  /** YYYY-MM-DD */
+  date: string;
+}
+
+export interface RateCoverage {
+  /** Some item uses a rate from another day. */
+  isApproximate: boolean;
+  /** Items with no rate at all, one entry per currency and date. */
+  missing: MissingRate[];
+}
+
+export function rateCoverage(
   items: { date: Date; currency: string }[],
   groupCurrency: string,
-  ratesByDate: Map<string, ExchangeRates>
-): boolean {
-  return items.every((item) => {
-    if (item.currency === groupCurrency) return true;
-    const rates =
-      ratesByDate.get(item.date.toISOString().slice(0, 10)) ?? ratesByDate.get("latest");
-    if (!rates) return false;
-    return item.currency === rates.base || typeof rates.rates[item.currency] === "number";
-  });
+  ratesByDate: RatesByDate
+): RateCoverage {
+  let isApproximate = false;
+  const missing = new Map<string, MissingRate>();
+  for (const item of items) {
+    if (item.currency === groupCurrency) continue;
+    const pick = pickRates(ratesByDate, item.date, item.currency, groupCurrency);
+    if (pick) {
+      isApproximate ||= pick.isApproximate;
+      continue;
+    }
+    const date = item.date.toISOString().slice(0, 10);
+    missing.set(`${item.currency}:${date}`, { currency: item.currency, date });
+  }
+  return { isApproximate, missing: [...missing.values()] };
 }

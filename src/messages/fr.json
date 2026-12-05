@@ -25,7 +25,9 @@
     "transaction": "{count, plural, one {# transaction} other {# transactions}}",
     "pastSettlement": "{count, plural, one {# règlement passé} other {# règlements passés}}",
     "language": "Langue",
-    "currency": "Devise"
+    "currency": "Devise",
+    "ratesUnavailableTitle": "Impossible de calculer les soldes pour le moment",
+    "ratesUnavailableDescription": "Aucun taux de change n'a pu être récupéré pour ces devises et dates. Réessaie plus tard."
   },
   "metadata": {
     "title": "SplitWeiss",
