@@ -29,3 +29,15 @@ test("the add-expense button doesn't cover the last item once scrolled to the en
   // The FAB is fixed; the button must end above its top edge.
   expect(button!.y + button!.height).toBeLessThanOrEqual(plus!.y);
 });
+
+test.describe("on a tablet-width screen", () => {
+  test.use({ viewport: { width: 700, height: 900 }, isMobile: false, hasTouch: false });
+
+  test("shows a single add-expense button", async ({ page }) => {
+    const group = await createGroup(page, { name: "Tablet trip", creator: "Alice" });
+    await page.goto(group);
+    await expect(
+      page.getByRole("button", { name: "Add expense" }).filter({ visible: true })
+    ).toHaveCount(1);
+  });
+});

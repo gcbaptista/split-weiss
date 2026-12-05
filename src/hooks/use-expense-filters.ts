@@ -9,9 +9,37 @@ export type GroupBy = "none" | "day" | "month" | "week" | "payer";
 interface UseExpenseFiltersOptions {
   expenses: ExpenseWithSplitsClient[];
   currentMemberId?: string;
+  groupCurrency: string;
+  /** Group-currency amounts of foreign expenses, by expense id; absent when no rate exists. */
+  convertedAmounts: Record<string, string>;
 }
 
-export function useExpenseFilters({ expenses, currentMemberId }: UseExpenseFiltersOptions) {
+/**
+ * Orders expenses by their amount in the group currency, so ¥1000 sorts below €100. Foreign
+ * expenses with no rate come last in either direction.
+ */
+export function compareByGroupAmount(
+  a: Pick<ExpenseWithSplitsClient, "id" | "amount" | "currency">,
+  b: Pick<ExpenseWithSplitsClient, "id" | "amount" | "currency">,
+  groupCurrency: string,
+  convertedAmounts: Record<string, string>,
+  direction: "asc" | "desc"
+): number {
+  const inGroup = (e: typeof a) =>
+    e.currency === groupCurrency ? e.amount : convertedAmounts[e.id];
+  const x = inGroup(a);
+  const y = inGroup(b);
+  if (x === undefined || y === undefined) return Number(x === undefined) - Number(y === undefined);
+  const order = new Decimal(x).comparedTo(y);
+  return direction === "asc" ? order : -order;
+}
+
+export function useExpenseFilters({
+  expenses,
+  currentMemberId,
+  groupCurrency,
+  convertedAmounts,
+}: UseExpenseFiltersOptions) {
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [payerFilter, setPayerFilter] = useState("all");
@@ -91,9 +119,9 @@ export function useExpenseFilters({ expenses, currentMemberId }: UseExpenseFilte
         case "oldest":
           return new Date(a.date).getTime() - new Date(b.date).getTime();
         case "highest":
-          return new Decimal(b.amount).comparedTo(a.amount);
+          return compareByGroupAmount(a, b, groupCurrency, convertedAmounts, "desc");
         case "lowest":
-          return new Decimal(a.amount).comparedTo(b.amount);
+          return compareByGroupAmount(a, b, groupCurrency, convertedAmounts, "asc");
         case "newest":
         default:
           return new Date(b.date).getTime() - new Date(a.date).getTime();
@@ -112,6 +140,8 @@ export function useExpenseFilters({ expenses, currentMemberId }: UseExpenseFilte
     dateFrom,
     dateTo,
     sortBy,
+    groupCurrency,
+    convertedAmounts,
   ]);
 
   const groupedExpenses = useMemo(() => {
