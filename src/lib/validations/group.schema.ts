@@ -3,18 +3,19 @@ import { z } from "zod";
 
 import { currencySchema, idSchema, memberNameSchema } from "./common";
 
+export const MIN_PASSWORD_LENGTH = 4;
+
+const passwordSchema = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+  .max(100);
+
 export const createGroupSchema = z.object({
-  creatorName: z.string().trim().min(1).max(100),
+  creatorName: memberNameSchema,
   name: z.string().trim().min(1).max(100),
   currency: currencySchema,
   emoji: z.string().max(16).optional(),
-  password: z
-    .string()
-    .max(100)
-    .optional()
-    .refine((val) => !val || val.length >= 4, {
-      message: "Password must be at least 4 characters",
-    }),
+  password: z.union([z.literal(""), passwordSchema]).optional(),
 });
 
 export const updateGroupSchema = z.object({
@@ -46,7 +47,7 @@ export const verifyGroupPasswordSchema = z.object({
 });
 
 export const updateGroupPasswordSchema = z.object({
-  password: z.string().min(4).max(100).optional().nullable(),
+  password: passwordSchema.nullable(),
 });
 
 export type VerifyGroupPasswordInput = z.infer<typeof verifyGroupPasswordSchema>;

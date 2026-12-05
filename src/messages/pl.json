@@ -29,7 +29,8 @@
     "ratesUnavailableTitle": "Nie można teraz obliczyć sald",
     "ratesUnavailableDescription": "Nie udało się pobrać kursu wymiany dla tych walut i dat. Spróbuj ponownie później.",
     "dismiss": "Zamknij",
-    "toggleTheme": "Zmień motyw"
+    "toggleTheme": "Zmień motyw",
+    "close": "Zamknij"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -254,7 +255,6 @@
     "removePassword": "Usuń hasło",
     "passwordSaved": "Hasło zapisane",
     "passwordRemoved": "Hasło usunięte",
-    "minPasswordLength": "Użyj co najmniej 4 znaków",
     "members": "Członkowie",
     "membersDescription": "Każdy w grupie może dodawać lub usuwać osoby.",
     "namePlaceholder": "Imię",

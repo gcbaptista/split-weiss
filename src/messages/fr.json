@@ -29,7 +29,8 @@
     "ratesUnavailableTitle": "Impossible de calculer les soldes pour le moment",
     "ratesUnavailableDescription": "Aucun taux de change n'a pu être récupéré pour ces devises et dates. Réessaie plus tard.",
     "dismiss": "Fermer",
-    "toggleTheme": "Changer de thème"
+    "toggleTheme": "Changer de thème",
+    "close": "Fermer"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -254,7 +255,6 @@
     "removePassword": "Supprimer le mot de passe",
     "passwordSaved": "Mot de passe enregistré",
     "passwordRemoved": "Mot de passe supprimé",
-    "minPasswordLength": "Utilise au moins 4 caractères",
     "members": "Membres",
     "membersDescription": "N'importe qui dans le groupe peut ajouter ou supprimer des personnes.",
     "namePlaceholder": "Nom",

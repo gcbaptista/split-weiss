@@ -29,7 +29,8 @@
     "ratesUnavailableTitle": "Salden können gerade nicht berechnet werden",
     "ratesUnavailableDescription": "Für diese Währungen und Daten konnte kein Wechselkurs abgerufen werden. Versuche es später erneut.",
     "dismiss": "Schließen",
-    "toggleTheme": "Design wechseln"
+    "toggleTheme": "Design wechseln",
+    "close": "Schließen"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -254,7 +255,6 @@
     "removePassword": "Passwort entfernen",
     "passwordSaved": "Passwort gespeichert",
     "passwordRemoved": "Passwort entfernt",
-    "minPasswordLength": "Verwende mindestens 4 Zeichen",
     "members": "Mitglieder",
     "membersDescription": "Jeder in der Gruppe kann Personen hinzufügen oder entfernen.",
     "namePlaceholder": "Name",

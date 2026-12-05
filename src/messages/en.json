@@ -29,7 +29,8 @@
     "ratesUnavailableTitle": "Balances can't be calculated right now",
     "ratesUnavailableDescription": "No exchange rate could be fetched for these currencies and dates. Try again later.",
     "dismiss": "Dismiss",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "close": "Close"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -254,7 +255,6 @@
     "removePassword": "Remove password",
     "passwordSaved": "Password saved",
     "passwordRemoved": "Password removed",
-    "minPasswordLength": "Use at least 4 characters",
     "members": "Members",
     "membersDescription": "Anyone in the group can add or remove people.",
     "namePlaceholder": "Name",

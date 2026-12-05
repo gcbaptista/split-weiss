@@ -87,36 +87,56 @@ export function MemberRow({ member, isMe, onRename, onShowHistory, onRemove }: M
           </Button>
         </div>
       ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
-                aria-label={t("memberActions")}
-              />
-            }
-          >
-            <MoreVertical className="h-4 w-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem onClick={() => setDraft(member.name)}>
-              <Pencil />
-              {t("actionEdit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onShowHistory}>
-              <History />
-              {t("actionHistory")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onClick={onRemove}>
-              <Trash2 />
-              {tc("delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <MemberActionsMenu
+          onEdit={() => setDraft(member.name)}
+          onShowHistory={onShowHistory}
+          onRemove={onRemove}
+        />
       )}
     </li>
+  );
+}
+
+function MemberActionsMenu({
+  onEdit,
+  onShowHistory,
+  onRemove,
+}: {
+  onEdit: () => void;
+  onShowHistory: () => void;
+  onRemove: () => void;
+}) {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label={t("memberActions")}
+          />
+        }
+      >
+        <MoreVertical className="h-4 w-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem onClick={onEdit}>
+          <Pencil />
+          {t("actionEdit")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onShowHistory}>
+          <History />
+          {t("actionHistory")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem destructive onClick={onRemove}>
+          <Trash2 />
+          {tc("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

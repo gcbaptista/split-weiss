@@ -29,7 +29,8 @@
     "ratesUnavailableTitle": "Saldi kunnen nu niet worden berekend",
     "ratesUnavailableDescription": "Voor deze valuta's en datums kon geen wisselkoers worden opgehaald. Probeer het later opnieuw.",
     "dismiss": "Sluiten",
-    "toggleTheme": "Thema wisselen"
+    "toggleTheme": "Thema wisselen",
+    "close": "Sluiten"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -254,7 +255,6 @@
     "removePassword": "Wachtwoord verwijderen",
     "passwordSaved": "Wachtwoord opgeslagen",
     "passwordRemoved": "Wachtwoord verwijderd",
-    "minPasswordLength": "Gebruik minimaal 4 tekens",
     "members": "Leden",
     "membersDescription": "Iedereen in de groep kan mensen toevoegen of verwijderen.",
     "namePlaceholder": "Naam",

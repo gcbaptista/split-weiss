@@ -29,7 +29,8 @@
     "ratesUnavailableTitle": "No se pueden calcular los saldos ahora",
     "ratesUnavailableDescription": "No se pudo obtener el tipo de cambio para estas monedas y fechas. Inténtalo de nuevo más tarde.",
     "dismiss": "Cerrar",
-    "toggleTheme": "Cambiar tema"
+    "toggleTheme": "Cambiar tema",
+    "close": "Cerrar"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -254,7 +255,6 @@
     "removePassword": "Eliminar contraseña",
     "passwordSaved": "Contraseña guardada",
     "passwordRemoved": "Contraseña eliminada",
-    "minPasswordLength": "Usa al menos 4 caracteres",
     "members": "Miembros",
     "membersDescription": "Cualquier persona del grupo puede añadir o eliminar personas.",
     "namePlaceholder": "Nombre",
