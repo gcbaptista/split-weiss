@@ -3,7 +3,9 @@ import { Client } from "pg";
 
 import { addMember, createGroup, openAddExpense } from "./helpers";
 
-// Old dates are cached forever, so the seeded rows are used as-is and nothing is fetched for them.
+// Cache rows are shared by every test. The other tests use EUR groups, so a CHF group keeps the
+// rows this test seeds to itself. Old dates are cached forever, so nothing is fetched for DAY.
+const BASE = "CHF";
 const DAY = "2020-01-06";
 
 async function seedRates(date: string, rates: Record<string, number>) {
@@ -12,9 +14,9 @@ async function seedRates(date: string, rates: Record<string, number>) {
   try {
     await db.query(
       `INSERT INTO "ExchangeRateCache" (id, "baseCurrency", date, rates, "fetchedAt")
-       VALUES ($1, 'EUR', $2, $3, now())
-       ON CONFLICT ("baseCurrency", date) DO UPDATE SET rates = $3, "fetchedAt" = now()`,
-      [`e2e-${date}`, date, JSON.stringify(rates)]
+       VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT ("baseCurrency", date) DO UPDATE SET rates = $4, "fetchedAt" = now()`,
+      [`e2e-${BASE}-${date}`, BASE, date, JSON.stringify(rates)]
     );
   } finally {
     await db.end();
@@ -24,21 +26,22 @@ async function seedRates(date: string, rates: Record<string, number>) {
 test("a currency with no exchange rate blocks the totals instead of counting 1:1", async ({
   page,
 }) => {
-  const group = await createGroup(page, { name: "Rates trip", creator: "Alice" });
+  // Neither the day nor "latest" has GBP. Seeded before any page needs them, so the pages read
+  // these fresh rows instead of fetching real rates.
+  await seedRates(DAY, { USD: 1.1 });
+  await seedRates("latest", { USD: 1.1 });
+
+  const group = await createGroup(page, { name: "Rates trip", creator: "Alice", currency: BASE });
   await addMember(page, group, "Bob");
 
   const dialog = await openAddExpense(page, group);
   await dialog.getByLabel("Description").fill("Taxi");
   await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill("10");
   await dialog.getByRole("combobox", { name: "Currency" }).click();
-  await page.getByRole("option", { name: /GBP/ }).click();
+  await page.getByRole("option", { name: /^GBP\b/ }).click();
   await dialog.getByLabel("Date").fill(DAY);
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
-
-  // Neither the day nor "latest" has GBP.
-  await seedRates(DAY, { USD: 1.1 });
-  await seedRates("latest", { USD: 1.1 });
 
   await page.goto(`${group}/settlements`);
   const alert = page.getByRole("alert").filter({ hasText: "Balances can't be calculated" });
@@ -53,17 +56,17 @@ test("a currency with no exchange rate blocks the totals instead of counting 1:1
   await expect(page.getByText("£10.00").filter({ visible: true })).toBeVisible();
   await expect(page.getByText(/≈/)).toHaveCount(0);
 
-  // Only the latest rate has GBP: usable, but flagged as approximate. 10 GBP / 0.8 = €12.50, half each.
+  // Only the latest rate has GBP: usable, but flagged as approximate. 10 GBP / 0.8 = CHF 12.50, half each.
   await seedRates("latest", { GBP: 0.8 });
   await page.goto(`${group}/settlements`);
   await expect(
     page.getByRole("status").filter({ hasText: "Values may be approximate" })
   ).toBeVisible();
-  await expect(page.getByText("€6.25").first()).toBeVisible();
+  await expect(page.getByText(/CHF\s6\.25/).first()).toBeVisible();
 
   // The day's own rate: exact, no warning.
   await seedRates(DAY, { GBP: 0.8 });
   await page.reload();
-  await expect(page.getByText("€6.25").first()).toBeVisible();
+  await expect(page.getByText(/CHF\s6\.25/).first()).toBeVisible();
   await expect(page.getByText("Values may be approximate")).toHaveCount(0);
 });

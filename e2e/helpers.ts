@@ -4,11 +4,20 @@ import { expect, type Page } from "@playwright/test";
 /** Creates a group through the UI and returns its URL path (e.g. /groups/abc123). */
 export async function createGroup(
   page: Page,
-  { name, creator, password }: { name: string; creator: string; password?: string }
+  {
+    name,
+    creator,
+    password,
+    currency,
+  }: { name: string; creator: string; password?: string; currency?: string }
 ): Promise<string> {
   await page.goto("/groups/new");
   await page.getByLabel("Your name").fill(creator);
   await page.getByLabel("Group name").fill(name);
+  if (currency) {
+    await page.getByRole("combobox", { name: "Currency" }).click();
+    await page.getByRole("option", { name: new RegExp(`^${currency}\\b`) }).click();
+  }
   if (password) await page.getByLabel("Password (optional)").fill(password);
   await page.getByRole("button", { name: "Create group" }).click();
   await page.waitForURL((url) => /^\/groups\/(?!new$)[^/]+$/.test(url.pathname));
