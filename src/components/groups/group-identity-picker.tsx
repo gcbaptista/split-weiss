@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { addAndIdentifyAsMember, identifyAsMember } from "@/app/actions/group.actions";
+import { addAndIdentifyAsMember, identifyAsMember } from "@/app/actions/identity.actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
