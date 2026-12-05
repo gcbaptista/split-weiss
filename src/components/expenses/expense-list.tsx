@@ -18,15 +18,20 @@ import { ExpenseItem } from "./expense-item";
 
 interface ExpenseListProps {
   expenses: ExpenseWithSplitsClient[];
-  convertedAmounts?: Record<string, string>;
+  convertedAmounts: Record<string, string>;
 }
 
-export function ExpenseList({ expenses, convertedAmounts = {} }: ExpenseListProps) {
+export function ExpenseList({ expenses, convertedAmounts }: ExpenseListProps) {
   const { members, groupCurrency, currentMemberId } = useGroupContext();
   const t = useTranslations("expenses");
   const tc = useTranslations("common");
 
-  const filters = useExpenseFilters({ expenses, currentMemberId });
+  const filters = useExpenseFilters({
+    expenses,
+    currentMemberId,
+    groupCurrency,
+    convertedAmounts,
+  });
 
   const [editingExpense, setEditingExpense] = useState<ExpenseWithSplitsClient | null>(null);
   const [duplicatingExpense, setDuplicatingExpense] = useState<ExpenseWithSplitsClient | null>(

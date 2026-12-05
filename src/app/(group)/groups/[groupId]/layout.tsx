@@ -83,7 +83,7 @@ export default async function GroupLayout({ children, params }: GroupLayoutProps
                 </p>
               </div>
             </div>
-            <div className="hidden shrink-0 sm:block">
+            <div className="hidden shrink-0 md:block">
               <AddExpenseDialog />
             </div>
           </div>
