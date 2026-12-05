@@ -270,7 +270,8 @@
     "identityReset": "Identiteit gereset — kies wie je bent.",
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
-    "qrCodeTitle": "QR-code om {name} te joinen"
+    "qrCodeTitle": "QR-code om {name} te joinen",
+    "memberActions": "Acties voor lid"
   },
   "error": {
     "somethingWentWrong": "Er is iets misgegaan",
@@ -302,7 +303,8 @@
     "paidByLabel": "Betaald door",
     "splitModeLabel": "Verdelingsmodus",
     "dateLabel": "Datum",
-    "splitsLabel": "Verdelingen"
+    "splitsLabel": "Verdelingen",
+    "revertChange": "Deze wijziging terugdraaien"
   },
   "install": {
     "title": "Installeer SplitWeiss",

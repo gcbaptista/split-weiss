@@ -270,7 +270,8 @@
     "identityReset": "Identity reset — pick who you are.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "qrCodeTitle": "QR code to join {name}"
+    "qrCodeTitle": "QR code to join {name}",
+    "memberActions": "Member actions"
   },
   "error": {
     "somethingWentWrong": "Something went wrong",
@@ -302,7 +303,8 @@
     "paidByLabel": "Paid by",
     "splitModeLabel": "Split mode",
     "dateLabel": "Date",
-    "splitsLabel": "Splits"
+    "splitsLabel": "Splits",
+    "revertChange": "Revert this change"
   },
   "install": {
     "title": "Install SplitWeiss",

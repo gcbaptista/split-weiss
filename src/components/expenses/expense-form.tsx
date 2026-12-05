@@ -1,7 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -30,7 +30,7 @@ import { useSplitInputs } from "@/hooks/use-split-inputs";
 import { getLastCurrency, setLastCurrency } from "@/lib/currency/last-currency";
 import { dayKey, todayLocalDate } from "@/lib/dates";
 import { type CreateExpenseInput, createExpenseSchema } from "@/lib/validations/expense.schema";
-import type { ExpenseWithSplitsClient, SplitMode } from "@/types/database";
+import type { ExpenseWithSplitsClient } from "@/types/database";
 
 import { SplitEditor } from "./split-editor";
 
@@ -46,14 +46,6 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
   const [currency, setCurrency] = useState<string>(
     () => initialExpense?.currency ?? getLastCurrency(groupId) ?? groupCurrency
   );
-  const { splitMode, splitInputs, setSplitInputs, handleModeChange, computeSplits } =
-    useSplitInputs({
-      members,
-      initialExpense,
-      errorMessage: t("includeAtLeastOne"),
-      genericErrorMessage: t("splitError"),
-    });
-
   const form = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
     defaultValues: {
@@ -61,7 +53,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
       title: initialExpense?.title ?? "",
       amount: initialExpense?.amount ?? "",
       currency,
-      splitMode: (initialExpense?.splitMode as SplitMode) ?? "LOCK",
+      splitMode: initialExpense?.splitMode ?? "LOCK",
       excludeFromBalances: initialExpense?.excludeFromBalances ?? false,
       payerId: initialExpense?.payerId ?? defaultPayerId,
       date: initialExpense?.date ? dayKey(initialExpense.date) : todayLocalDate(),
@@ -70,11 +62,13 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
   });
 
   const watchAmount = useWatch({ control: form.control, name: "amount" });
-
-  const { splits, splitError } = useMemo(
-    () => computeSplits(watchAmount),
-    [watchAmount, computeSplits]
-  );
+  const { splitMode, splitInputs, splits, splitError, ...splitActions } = useSplitInputs({
+    members,
+    initialExpense,
+    amount: watchAmount,
+    errorMessage: t("includeAtLeastOne"),
+    genericErrorMessage: t("splitError"),
+  });
 
   async function onSubmit(data: CreateExpenseInput) {
     if (!splits) {
@@ -99,6 +93,11 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
     toast.success(expenseId ? t("expenseUpdated") : t("expenseAdded"));
     onSuccess?.();
   }
+
+  const isEditing = expenseId !== undefined;
+  const submitLabel = form.formState.isSubmitting
+    ? t(isEditing ? "savingExpense" : "addingExpense")
+    : t(isEditing ? "saveChanges" : "addExpense");
 
   return (
     <Form {...form}>
@@ -181,9 +180,8 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
         <SplitEditor
           members={members}
           splitMode={splitMode}
-          onModeChange={handleModeChange}
           splitInputs={splitInputs}
-          setSplitInputs={setSplitInputs}
+          actions={splitActions}
           splits={splits}
           splitError={splitError}
           currency={currency}
@@ -205,13 +203,7 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
           )}
         />
         <Button type="submit" disabled={form.formState.isSubmitting} className="w-full">
-          {form.formState.isSubmitting
-            ? expenseId
-              ? t("savingExpense")
-              : t("addingExpense")
-            : expenseId
-              ? t("saveChanges")
-              : t("addExpense")}
+          {submitLabel}
         </Button>
       </form>
     </Form>

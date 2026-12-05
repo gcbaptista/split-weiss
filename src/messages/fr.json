@@ -270,7 +270,8 @@
     "identityReset": "Identité réinitialisée — choisis qui tu es.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
-    "qrCodeTitle": "Code QR pour rejoindre {name}"
+    "qrCodeTitle": "Code QR pour rejoindre {name}",
+    "memberActions": "Actions du membre"
   },
   "error": {
     "somethingWentWrong": "Quelque chose s'est mal passé",
@@ -302,7 +303,8 @@
     "paidByLabel": "Payé par",
     "splitModeLabel": "Mode de partage",
     "dateLabel": "Date",
-    "splitsLabel": "Parts"
+    "splitsLabel": "Parts",
+    "revertChange": "Annuler cette modification"
   },
   "install": {
     "title": "Installer SplitWeiss",

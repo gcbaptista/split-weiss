@@ -270,7 +270,8 @@
     "identityReset": "Identität zurückgesetzt — wähle, wer du bist.",
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
-    "qrCodeTitle": "QR-Code zum Beitreten von {name}"
+    "qrCodeTitle": "QR-Code zum Beitreten von {name}",
+    "memberActions": "Aktionen für Mitglied"
   },
   "error": {
     "somethingWentWrong": "Etwas ist schiefgelaufen",
@@ -302,7 +303,8 @@
     "paidByLabel": "Bezahlt von",
     "splitModeLabel": "Aufteilungsmodus",
     "dateLabel": "Datum",
-    "splitsLabel": "Aufteilungen"
+    "splitsLabel": "Aufteilungen",
+    "revertChange": "Diese Änderung rückgängig machen"
   },
   "install": {
     "title": "SplitWeiss installieren",

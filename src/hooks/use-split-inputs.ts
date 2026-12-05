@@ -1,7 +1,9 @@
 import Decimal from "decimal.js";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { calculateLock, calculatePercentage, type SplitResult } from "@/lib/splitting";
+import { evenPercentages, redistributePercentages } from "@/lib/splitting/percentage-inputs";
+import { sanitizeDecimalInput } from "@/lib/utils";
 import type { ExpenseWithSplitsClient, MemberSummary, SplitMode } from "@/types/database";
 
 /** The typed amount as a positive Decimal, or null while it is empty, partial or not a number. */
@@ -25,6 +27,8 @@ export interface SplitInputState {
 interface UseSplitInputsOptions {
   members: MemberSummary[];
   initialExpense?: ExpenseWithSplitsClient;
+  /** The amount as typed. */
+  amount: string;
   errorMessage: string;
   genericErrorMessage: string;
 }
@@ -52,16 +56,18 @@ function derivePercentages(expense?: ExpenseWithSplitsClient): Map<string, strin
   return result;
 }
 
+/**
+ * The split rows of the expense form and the splits they give for `amount`. Typing an amount or
+ * percentage locks that row; percentages of unlocked rows follow so the total stays 100.
+ */
 export function useSplitInputs({
   members,
   initialExpense,
+  amount,
   errorMessage,
   genericErrorMessage,
 }: UseSplitInputsOptions) {
-  const [splitMode, setSplitMode] = useState<SplitMode>(
-    (initialExpense?.splitMode as SplitMode) ?? "LOCK"
-  );
-
+  const [splitMode, setSplitMode] = useState<SplitMode>(initialExpense?.splitMode ?? "LOCK");
   const [splitInputs, setSplitInputs] = useState<SplitInputState[]>(() => {
     const derivedPercentages = derivePercentages(initialExpense);
     return members.map((m) => {
@@ -76,57 +82,59 @@ export function useSplitInputs({
     });
   });
 
-  function handleModeChange(newMode: SplitMode) {
-    if (newMode === "PERCENTAGE") {
-      setSplitInputs((prev) => {
-        const included = prev.filter((s) => s.isIncluded);
-        const n = included.length || prev.length;
-        const base = new Decimal(100).div(n).toDecimalPlaces(2, Decimal.ROUND_DOWN);
-        const remainder = new Decimal(100).minus(base.times(n - 1));
-        let idx = 0;
-        return prev.map((s) => {
-          if (!s.isIncluded) return { ...s, percentage: "", isLocked: false };
-          const pct = idx === n - 1 ? remainder : base;
-          idx++;
-          return { ...s, percentage: pct.toString(), isLocked: false };
-        });
-      });
-    }
-    setSplitMode(newMode);
-  }
+  const updateRow = (userId: string, change: (row: SplitInputState) => SplitInputState) =>
+    setSplitInputs((rows) => rows.map((r) => (r.userId === userId ? change(r) : r)));
 
-  function computeSplits(watchAmount: string): {
+  const actions = {
+    changeMode(mode: SplitMode) {
+      if (mode === "PERCENTAGE") setSplitInputs(evenPercentages);
+      setSplitMode(mode);
+    },
+    setIncluded(userId: string, isIncluded: boolean) {
+      updateRow(userId, (r) => ({ ...r, isIncluded, isLocked: isIncluded && r.isLocked }));
+    },
+    toggleLock(userId: string) {
+      updateRow(userId, (r) => ({ ...r, isLocked: !r.isLocked }));
+    },
+    setAmount(userId: string, value: string) {
+      updateRow(userId, (r) => ({ ...r, amount: sanitizeDecimalInput(value), isLocked: true }));
+    },
+    setPercentage(userId: string, value: string) {
+      setSplitInputs((rows) =>
+        redistributePercentages(
+          rows.map((r) =>
+            r.userId === userId
+              ? { ...r, percentage: sanitizeDecimalInput(value), isLocked: true }
+              : r
+          )
+        )
+      );
+    },
+  };
+
+  const { splits, splitError } = useMemo((): {
     splits: SplitResult[] | null;
     splitError: string | null;
-  } {
-    const total = parsePositiveAmount(watchAmount);
+  } => {
+    const total = parsePositiveAmount(amount);
     if (!total) return { splits: null, splitError: null };
+    const included = splitInputs.filter((s) => s.isIncluded);
+    if (included.length === 0) return { splits: null, splitError: errorMessage };
     try {
-      let result;
-      if (splitMode === "PERCENTAGE") {
-        const includedInputs = splitInputs
-          .filter((s) => s.isIncluded)
-          .map((s) => ({ userId: s.userId, percentage: s.percentage, isLocked: s.isLocked }));
-        if (includedInputs.length === 0) return { splits: null, splitError: errorMessage };
-        result = calculatePercentage(total, includedInputs);
-      } else {
-        const includedInputs = splitInputs
-          .filter((s) => s.isIncluded)
-          .map((s) => ({ userId: s.userId, amount: s.amount, isLocked: s.isLocked }));
-        if (includedInputs.length === 0) return { splits: null, splitError: errorMessage };
-        result = calculateLock(total, includedInputs);
-      }
-      return { splits: result, splitError: null };
+      const splits =
+        splitMode === "PERCENTAGE"
+          ? calculatePercentage(total, included)
+          : calculateLock(total, included);
+      return { splits, splitError: null };
     } catch (e) {
       return { splits: null, splitError: e instanceof Error ? e.message : genericErrorMessage };
     }
-  }
+  }, [amount, splitInputs, splitMode, errorMessage, genericErrorMessage]);
 
-  return {
-    splitMode,
-    splitInputs,
-    setSplitInputs,
-    handleModeChange,
-    computeSplits,
-  };
+  return { splitMode, splitInputs, splits, splitError, ...actions };
 }
+
+export type SplitInputActions = Pick<
+  ReturnType<typeof useSplitInputs>,
+  "changeMode" | "setIncluded" | "toggleLock" | "setAmount" | "setPercentage"
+>;

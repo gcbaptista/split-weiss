@@ -1,16 +1,15 @@
 "use client";
 import { Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { getExpenseAuditLog, revertExpense } from "@/app/actions/expense-audit.actions";
-import { Badge } from "@/components/ui/badge";
+import { AuditActionBadge, AuditEntries, useAuditEntries } from "@/components/audit/audit-log";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/lib/dates";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import type { ExpenseAuditLogEntry, ExpenseDelta, ExpenseStateSnapshot } from "@/types/audit";
 
 interface Props {
@@ -18,13 +17,6 @@ interface Props {
   expenseTitle: string;
   onOpenChange: (open: boolean) => void;
 }
-
-const ACTION_BADGE_CLASSNAME: Record<string, string> = {
-  CREATED: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  UPDATED: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  DELETED: "bg-destructive/10 text-destructive",
-  REVERTED: "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
-};
 
 function DiffRow({ label, before, after }: { label: string; before: string; after: string }) {
   if (before === after) return null;
@@ -147,35 +139,9 @@ function EntryContent({ entry }: { entry: ExpenseAuditLogEntry }) {
 function ExpenseAuditLogContent({ expenseId }: { expenseId: string }) {
   const tc = useTranslations("common");
   const ta = useTranslations("audit");
-  const [logs, setLogs] = useState<ExpenseAuditLogEntry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [reverting, setReverting] = useState<string | null>(null);
-
-  const actionLabels: Record<string, string> = {
-    CREATED: ta("created"),
-    UPDATED: ta("updated"),
-    DELETED: ta("deleted"),
-    REVERTED: ta("reverted"),
-  };
-
-  function loadLogs() {
-    void getExpenseAuditLog(expenseId)
-      .then((result) => {
-        if (result.error) {
-          setError(result.error);
-          return;
-        }
-        setLogs(result.data ?? []);
-      })
-      .catch(() => {
-        setError(tc("failedToLoadHistory"));
-      });
-  }
-
-  useEffect(() => {
-    loadLogs();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expenseId]);
+  const load = useCallback(() => getExpenseAuditLog(expenseId), [expenseId]);
+  const { state, reload } = useAuditEntries(load);
 
   async function handleRevert(entryId: string) {
     setReverting(entryId);
@@ -186,56 +152,41 @@ function ExpenseAuditLogContent({ expenseId }: { expenseId: string }) {
       return;
     }
     toast.success(tc("reverted"));
-    loadLogs();
+    reload();
   }
-
-  const canRevert = (entry: ExpenseAuditLogEntry) =>
-    entry.action === "UPDATED" || entry.action === "DELETED";
 
   return (
     <div className="px-4 pb-4 space-y-4">
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {!logs && !error && (
-        <>
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </>
-      )}
-      {logs && logs.length === 0 && (
-        <p className="text-sm text-muted-foreground">{tc("noHistoryFound")}</p>
-      )}
-      {logs &&
-        logs.map((entry) => {
-          const label = actionLabels[entry.action] ?? entry.action;
-          const badgeClass = ACTION_BADGE_CLASSNAME[entry.action] ?? "";
-          return (
+      <AuditEntries state={state}>
+        {(entries) =>
+          entries.map((entry) => (
             <div key={entry.id} className="rounded-lg border p-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   {entry.actor && <span className="text-sm font-medium">{entry.actor.name}</span>}
-                  <Badge className={badgeClass}>{label}</Badge>
+                  <AuditActionBadge action={entry.action} />
                 </div>
                 <span className="text-xs text-muted-foreground">
                   {formatDateTime(entry.createdAt)}
                 </span>
               </div>
               <EntryContent entry={entry} />
-              {canRevert(entry) && (
+              {(entry.action === "UPDATED" || entry.action === "DELETED") && (
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-muted-foreground hover:text-foreground"
                   disabled={reverting !== null}
                   onClick={() => handleRevert(entry.id)}
-                  aria-label="Revert this change"
+                  aria-label={ta("revertChange")}
                 >
-                  <Undo2 className={`h-4 w-4 ${reverting === entry.id ? "animate-spin" : ""}`} />
+                  <Undo2 className={cn("h-4 w-4", reverting === entry.id && "animate-spin")} />
                 </Button>
               )}
             </div>
-          );
-        })}
+          ))
+        }
+      </AuditEntries>
     </div>
   );
 }
