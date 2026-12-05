@@ -74,13 +74,15 @@ Remainder pennies are distributed deterministically using a seeded xorshift32 PR
 
 **Balance calculation** (`src/lib/balances/`):
 
-- `calculator.ts` — aggregates all expenses and settlements in a group, converting to the group's base currency using cached exchange rates, producing a net balance map per user
+- `calculator.ts` — aggregates all expenses and settlements in a group, converting to the group's base currency using cached exchange rates, producing a net balance map per user; returns `{ ok: false, missing }` instead of balances when a rate is missing
+- `member-history.ts` — one member's expenses and settlements with running balances (balances page breakdown)
 - `simplifier.ts` — reduces the balance map to a minimal set of transactions using a greedy debt-simplification algorithm
 
 **Currency** (`src/lib/currency/`):
 
-- Exchange rates fetched from the Frankfurter API and cached in the `ExchangeRateCache` table (keyed by base currency + date)
-- `converter.ts` handles triangulation when direct pairs aren't available
+- Exchange rates fetched from the Frankfurter API and cached in the `ExchangeRateCache` table (keyed by base currency + date). Rates are always requested with the group currency as base; old dates are cached forever, recent ones for 6 hours
+- `rates-response.ts` — `ratesAsOf()` builds one date's rates from a response where each currency has its own date
+- `converter.ts` — `pickRates()` / `convertToGroup()` pick a currency's rate per item (that day's, else latest = approximate); `convert()` throws `MissingRateError` rather than guessing
 
 ### Identity
 
