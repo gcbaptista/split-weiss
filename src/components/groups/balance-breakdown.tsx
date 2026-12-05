@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useGroupContext } from "@/contexts/group-context";
-import { convert } from "@/lib/currency/converter";
+import { convertToGroup } from "@/lib/currency/converter";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import type { ExchangeRates } from "@/types/currency";
 import type { ExpenseBreakdownClient, SettlementBreakdownClient } from "@/types/database";
@@ -71,12 +71,10 @@ export function BalanceBreakdown({
   const balanceMap = new Map(balances.map((b) => [b.userId, b]));
   const spendMap = new Map(memberSpend.map((s) => [s.userId, s]));
 
-  function getRates(date: Date): ExchangeRates {
-    const dateStr = date.toISOString().slice(0, 10);
-    return (
-      ratesByDate[dateStr] ?? ratesByDate["latest"] ?? { base: currency, date: "latest", rates: {} }
-    );
-  }
+  const rateMap = new Map(Object.entries(ratesByDate));
+  // The page only renders this when every rate is available.
+  const toGroup = (amount: { toString(): string }, from: string, date: Date) =>
+    parseFloat((convertToGroup(amount.toString(), from, date, currency, rateMap) ?? 0).toString());
 
   function buildMemberTransactions(memberId: string): MemberTransaction[] {
     const items: Omit<MemberTransaction, "runningBalance">[] = [];
@@ -86,14 +84,10 @@ export function BalanceBreakdown({
       const hasSplit = expense.splits.some((s) => s.userId === memberId);
       if (!isPayer && !hasSplit) continue;
 
-      const rates = getRates(new Date(expense.date));
+      const date = new Date(expense.date);
       const memberSplit = expense.splits.find((s) => s.userId === memberId);
-      const paidConverted = isPayer
-        ? parseFloat(convert(expense.amount, expense.currency, currency, rates).toString())
-        : 0;
-      const shareConverted = memberSplit
-        ? parseFloat(convert(memberSplit.amount, expense.currency, currency, rates).toString())
-        : 0;
+      const paidConverted = isPayer ? toGroup(expense.amount, expense.currency, date) : 0;
+      const shareConverted = memberSplit ? toGroup(memberSplit.amount, expense.currency, date) : 0;
 
       items.push({
         id: `expense-${expense.id}`,
@@ -109,9 +103,10 @@ export function BalanceBreakdown({
       const isTo = settlement.toUserId === memberId;
       if (!isFrom && !isTo) continue;
 
-      const rates = getRates(new Date(settlement.date));
-      const amtConverted = parseFloat(
-        convert(settlement.amount.toString(), settlement.currency, currency, rates).toString()
+      const amtConverted = toGroup(
+        settlement.amount,
+        settlement.currency,
+        new Date(settlement.date)
       );
 
       items.push({

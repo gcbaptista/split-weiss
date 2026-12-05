@@ -25,7 +25,9 @@
     "transaction": "{count, plural, one {# transactie} other {# transacties}}",
     "pastSettlement": "{count, plural, one {# eerdere verrekening} other {# eerdere verrekeningen}}",
     "language": "Taal",
-    "currency": "Valuta"
+    "currency": "Valuta",
+    "ratesUnavailableTitle": "Saldi kunnen nu niet worden berekend",
+    "ratesUnavailableDescription": "Voor deze valuta's en datums kon geen wisselkoers worden opgehaald. Probeer het later opnieuw."
   },
   "metadata": {
     "title": "SplitWeiss",

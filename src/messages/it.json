@@ -25,7 +25,9 @@
     "transaction": "{count, plural, one {# transazione} other {# transazioni}}",
     "pastSettlement": "{count, plural, one {# saldo precedente} other {# saldi precedenti}}",
     "language": "Lingua",
-    "currency": "Valuta"
+    "currency": "Valuta",
+    "ratesUnavailableTitle": "Impossibile calcolare i saldi al momento",
+    "ratesUnavailableDescription": "Non è stato possibile recuperare il tasso di cambio per queste valute e date. Riprova più tardi."
   },
   "metadata": {
     "title": "SplitWeiss",

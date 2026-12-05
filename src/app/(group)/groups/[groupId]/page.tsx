@@ -2,8 +2,8 @@ import Decimal from "decimal.js";
 import { notFound } from "next/navigation";
 
 import { ExpenseList } from "@/components/expenses/expense-list";
-import { convert } from "@/lib/currency/converter";
-import { fetchRates } from "@/lib/currency/frankfurter";
+import { convertToGroup } from "@/lib/currency/converter";
+import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpenses } from "@/lib/data/expenses";
 import { getAuthorizedGroup } from "@/lib/group-access";
 
@@ -20,23 +20,30 @@ export default async function GroupExpensesPage({ params }: PageProps) {
 
   if (!group) notFound();
 
-  // Compute converted amounts for expenses in a different currency
+  // "≈" amounts use each expense's own date, like the balances. No rate → original amount only.
   const foreignExpenses = expenses.filter((e) => e.currency !== group.currency);
   let convertedAmounts: Record<string, string> = {};
 
   if (foreignExpenses.length > 0) {
     try {
-      const rates = await fetchRates(group.currency);
+      const dates = [...new Set(foreignExpenses.map((e) => e.date.toISOString().slice(0, 10)))];
+      const { ratesByDate } = await fetchRatesMap(group.currency, [...dates, "latest"]);
       convertedAmounts = Object.fromEntries(
-        foreignExpenses.map((e) => {
-          const converted = convert(e.amount, e.currency, group.currency, rates)
-            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-            .toString();
-          return [e.id, converted];
+        foreignExpenses.flatMap((e) => {
+          const converted = convertToGroup(
+            e.amount,
+            e.currency,
+            e.date,
+            group.currency,
+            ratesByDate
+          );
+          return converted
+            ? [[e.id, converted.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toString()]]
+            : [];
         })
       );
-    } catch {
-      // If rate fetching fails, just show original amounts without conversion
+    } catch (e) {
+      console.warn("[expenses page] rates unavailable", e);
     }
   }
 
