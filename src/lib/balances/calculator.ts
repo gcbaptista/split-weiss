@@ -1,3 +1,6 @@
+/**
+ * @file Net balance per member across a group's expenses and settlements, in the group currency.
+ */
 import Decimal from "decimal.js";
 
 import {

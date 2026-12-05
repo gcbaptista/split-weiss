@@ -5,11 +5,12 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { addAndIdentifyAsMember, identifyAsMember } from "@/app/actions/group.actions";
+import { addAndIdentifyAsMember, identifyAsMember } from "@/app/actions/identity.actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import type { ActionResult } from "@/types/api";
 import type { MemberSummary } from "@/types/database";
 
 interface GroupIdentityPickerProps {
@@ -24,36 +25,22 @@ export function GroupIdentityPicker({ groupId, members }: GroupIdentityPickerPro
   const [showNewMember, setShowNewMember] = useState(false);
   const [newName, setNewName] = useState("");
 
-  async function handlePick(memberId: string) {
+  /** Runs an identity action. On success the page re-renders as this member, so stay disabled. */
+  async function identify(action: () => Promise<ActionResult>) {
     setIsSubmitting(true);
     try {
-      const result = await identifyAsMember(groupId, memberId);
-      if (result.error) {
-        toast.error(result.error);
-        setIsSubmitting(false);
-        return;
-      }
+      const result = await action();
+      if (!result.error) return;
+      toast.error(result.error);
     } catch {
       toast.error(tc("somethingWentWrong"));
-      setIsSubmitting(false);
     }
+    setIsSubmitting(false);
   }
 
-  async function handleAddNew() {
-    const trimmed = newName.trim();
-    if (!trimmed) return;
-    setIsSubmitting(true);
-    try {
-      const result = await addAndIdentifyAsMember(groupId, trimmed);
-      if (result.error) {
-        toast.error(result.error);
-        setIsSubmitting(false);
-        return;
-      }
-    } catch {
-      toast.error(tc("somethingWentWrong"));
-      setIsSubmitting(false);
-    }
+  function addNew() {
+    const name = newName.trim();
+    if (name) void identify(() => addAndIdentifyAsMember(groupId, name));
   }
 
   return (
@@ -71,7 +58,7 @@ export function GroupIdentityPicker({ groupId, members }: GroupIdentityPickerPro
                 variant="outline"
                 className="w-full justify-start gap-3 h-auto py-3"
                 disabled={isSubmitting}
-                onClick={() => handlePick(m.id)}
+                onClick={() => identify(() => identifyAsMember(groupId, m.id))}
               >
                 <Avatar className="h-8 w-8 shrink-0">
                   <AvatarFallback>{m.name[0]?.toUpperCase() ?? "?"}</AvatarFallback>
@@ -88,9 +75,9 @@ export function GroupIdentityPicker({ groupId, members }: GroupIdentityPickerPro
                   placeholder={t("yourNamePlaceholder")}
                   autoFocus
                   disabled={isSubmitting}
-                  onKeyDown={(e) => e.key === "Enter" && handleAddNew()}
+                  onKeyDown={(e) => e.key === "Enter" && addNew()}
                 />
-                <Button disabled={isSubmitting || !newName.trim()} onClick={handleAddNew}>
+                <Button disabled={isSubmitting || !newName.trim()} onClick={addNew}>
                   {tc("join")}
                 </Button>
               </div>

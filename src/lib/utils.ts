@@ -1,22 +1,10 @@
+/** @file Small UI helpers: class names, date-time, decimal input and money formatting. */
 import { type ClassValue, clsx } from "clsx";
 import Decimal from "decimal.js";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-/**
- * Format a date string or Date object using a fixed locale ("en-US") to avoid
- * server/client hydration mismatches caused by locale differences.
- */
-/**
- * Format a date string or Date object using a fixed locale ("en-US") to avoid
- * server/client hydration mismatches caused by locale differences.
- */
-export function formatDate(date: string | Date, options?: Intl.DateTimeFormatOptions): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", options);
 }
 
 /**
@@ -60,12 +48,4 @@ export function formatCurrency(amount: string | number, currency: string): strin
   } catch {
     return `${rounded.toFixed(2)} ${currency}`;
   }
-}
-
-/** Today's date in the user's local time zone, as YYYY-MM-DD. */
-export function todayLocalDate(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
 }

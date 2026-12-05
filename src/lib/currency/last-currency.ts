@@ -1,3 +1,4 @@
+/** @file Remembers on this device the last currency used per group (localStorage). */
 import { CURRENCIES, type Currency } from "./constants";
 
 const storageKey = (groupId: string) => `splitweiss_last_currency_${groupId}`;

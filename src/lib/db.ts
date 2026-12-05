@@ -1,3 +1,4 @@
+/** @file Prisma client singleton, on the Neon adapter or plain `pg` (`DATABASE_ADAPTER=pg`). */
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";

@@ -1,9 +1,10 @@
 "use client";
 
-import type { useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatDay } from "@/lib/dates";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { ExpenseWithSplitsClient } from "@/types/database";
 
@@ -36,9 +37,6 @@ interface ExpenseItemProps {
   currentMemberId?: string;
   groupCurrency: string;
   convertedAmount?: string;
-  t: ReturnType<typeof useTranslations<"expenses">>;
-  tc: ReturnType<typeof useTranslations<"common">>;
-  formattedDate: string;
   onEdit: () => void;
   onDuplicate: () => void;
   onHistory: () => void;
@@ -50,16 +48,15 @@ export function ExpenseItem({
   currentMemberId,
   groupCurrency,
   convertedAmount,
-  t,
-  tc,
-  formattedDate,
   onEdit,
   onDuplicate,
   onHistory,
   onDelete,
 }: ExpenseItemProps) {
+  const t = useTranslations("expenses");
+  const tc = useTranslations("common");
   const amountProps = { amount: e.amount, currency: e.currency, convertedAmount, groupCurrency };
-  const actionProps = { t, tc, onEdit, onDuplicate, onHistory, onDelete };
+  const actionProps = { onEdit, onDuplicate, onHistory, onDelete };
 
   return (
     <li
@@ -85,7 +82,7 @@ export function ExpenseItem({
 
         <p className="text-xs text-muted-foreground">
           {t("paid", { name: e.payerId === currentMemberId ? tc("you") : e.payer.name })} ·{" "}
-          {formattedDate}
+          {formatDay(e.date)}
           {e.excludeFromBalances && ` · ${t("notSplit")}`}
         </p>
 

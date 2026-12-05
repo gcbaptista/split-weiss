@@ -1,3 +1,5 @@
+export type SplitMode = "PERCENTAGE" | "LOCK";
+
 export type ExpenseSplitSnapshot = {
   userId: string;
   userName: string;
@@ -10,7 +12,7 @@ export type ExpenseStateSnapshot = {
   title: string;
   amount: string;
   currency: string;
-  splitMode: "PERCENTAGE" | "LOCK";
+  splitMode: SplitMode;
   /** Absent in snapshots written before this field existed */
   excludeFromBalances?: boolean;
   date: string;
@@ -30,7 +32,7 @@ export type ExpenseDelta = {
   title?: FieldChange;
   amount?: FieldChange;
   currency?: FieldChange;
-  splitMode?: FieldChange;
+  splitMode?: FieldChange<SplitMode>;
   excludeFromBalances?: FieldChange<boolean>;
   date?: FieldChange;
   payerId?: FieldChange;

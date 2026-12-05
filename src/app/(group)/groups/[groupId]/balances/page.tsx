@@ -1,4 +1,3 @@
-import Decimal from "decimal.js";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -6,7 +5,8 @@ import { BalanceBreakdown } from "@/components/groups/balance-breakdown";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RatesUnavailable, StaleRatesWarning } from "@/components/shared/rate-notices";
 import { calculateBalances } from "@/lib/balances/calculator";
-import { convertToGroup, rateDatesFor } from "@/lib/currency/converter";
+import { groupSpending } from "@/lib/balances/spending";
+import { onlyCurrencies, rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { getGroupExpensesForBreakdown } from "@/lib/data/expenses";
 import { getGroupSettlementsForBreakdown } from "@/lib/data/settlements";
@@ -45,35 +45,11 @@ export default async function BalancesPage({ params }: PageProps) {
   if (!result.ok) return <RatesUnavailable missing={result.missing} />;
 
   // Every rate is available past the check above.
-  const toGroup = (amount: { toString(): string }, currency: string, date: Date) =>
-    convertToGroup(amount.toString(), currency, date, groupCurrency, ratesByDate) ?? new Decimal(0);
-
-  let grandTotal = new Decimal(0);
-  const paidMap = new Map<string, Decimal>();
-  const shareMap = new Map<string, Decimal>();
-
-  for (const expense of expenses) {
-    const convertedAmount = toGroup(expense.amount, expense.currency, expense.date);
-    grandTotal = grandTotal.plus(convertedAmount);
-    paidMap.set(
-      expense.payerId,
-      (paidMap.get(expense.payerId) ?? new Decimal(0)).plus(convertedAmount)
-    );
-
-    for (const split of expense.splits) {
-      shareMap.set(
-        split.userId,
-        (shareMap.get(split.userId) ?? new Decimal(0)).plus(
-          toGroup(split.amount, expense.currency, expense.date)
-        )
-      );
-    }
-  }
-
+  const spending = groupSpending(expenses, groupCurrency, ratesByDate);
   const memberSpend = members.map((member) => ({
     userId: member.id,
-    paid: (paidMap.get(member.id) ?? new Decimal(0)).toString(),
-    share: (shareMap.get(member.id) ?? new Decimal(0)).toString(),
+    paid: spending.byMember.get(member.id)?.paid.toString() ?? "0",
+    share: spending.byMember.get(member.id)?.share.toString() ?? "0",
   }));
 
   const allBalances = [...result.balances.values()].map((balance) => ({
@@ -87,17 +63,6 @@ export default async function BalancesPage({ params }: PageProps) {
     ...expenses.map((e) => e.currency),
     ...settlements.map((s) => s.currency),
   ]);
-  const ratesForClient = Object.fromEntries(
-    [...ratesByDate].map(([date, r]) => [
-      date,
-      {
-        ...r,
-        rates: Object.fromEntries(
-          Object.entries(r.rates).filter(([currency]) => usedCurrencies.has(currency))
-        ),
-      },
-    ])
-  );
 
   return (
     <div className="space-y-6">
@@ -108,8 +73,8 @@ export default async function BalancesPage({ params }: PageProps) {
         expenses={expenses}
         settlements={settlements}
         memberSpend={memberSpend}
-        grandTotal={grandTotal.toString()}
-        ratesByDate={ratesForClient}
+        grandTotal={spending.total.toString()}
+        ratesByDate={onlyCurrencies(ratesByDate, usedCurrencies)}
       />
     </div>
   );

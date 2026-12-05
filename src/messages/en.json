@@ -27,7 +27,10 @@
     "language": "Language",
     "currency": "Currency",
     "ratesUnavailableTitle": "Balances can't be calculated right now",
-    "ratesUnavailableDescription": "No exchange rate could be fetched for these currencies and dates. Try again later."
+    "ratesUnavailableDescription": "No exchange rate could be fetched for these currencies and dates. Try again later.",
+    "dismiss": "Dismiss",
+    "toggleTheme": "Toggle theme",
+    "close": "Close"
   },
   "metadata": {
     "title": "SplitWeiss",
@@ -172,7 +175,13 @@
     "lockAmount": "Lock amount",
     "unlockAmount": "Unlock amount",
     "lockPercentage": "Lock percentage",
-    "unlockPercentage": "Unlock percentage"
+    "unlockPercentage": "Unlock percentage",
+    "sortLabel": "Sort expenses",
+    "groupLabel": "Group expenses",
+    "filterByPayer": "Filter by payer",
+    "filterByParticipant": "Filter by participant",
+    "filterByCurrency": "Filter by currency",
+    "expenseActions": "Expense actions"
   },
   "balances": {
     "tabLabel": "Balances",
@@ -246,7 +255,6 @@
     "removePassword": "Remove password",
     "passwordSaved": "Password saved",
     "passwordRemoved": "Password removed",
-    "minPasswordLength": "Use at least 4 characters",
     "members": "Members",
     "membersDescription": "Anyone in the group can add or remove people.",
     "namePlaceholder": "Name",
@@ -265,7 +273,8 @@
     "identityReset": "Identity reset — pick who you are.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "qrCodeTitle": "QR code to join {name}"
+    "qrCodeTitle": "QR code to join {name}",
+    "memberActions": "Member actions"
   },
   "error": {
     "somethingWentWrong": "Something went wrong",
@@ -297,18 +306,19 @@
     "paidByLabel": "Paid by",
     "splitModeLabel": "Split mode",
     "dateLabel": "Date",
-    "splitsLabel": "Splits"
+    "splitsLabel": "Splits",
+    "revertChange": "Revert this change"
   },
   "install": {
     "title": "Install SplitWeiss",
     "subtitle": "Get the full app experience — add to your home screen:",
-    "iosSafariStep1": "Tap {ellipsis} in the toolbar, then {share} Share",
+    "iosSafariStep1": "Tap <ellipsis></ellipsis> in the toolbar, then <share></share> Share",
     "iosSafariStep2": "Tap View More, then + Add to Home Screen",
     "iosSafariStep3": "Tap Add — done! 🍺",
-    "iosChromeStep1": "Tap the {share} Share button in Chrome",
+    "iosChromeStep1": "Tap the <share></share> Share button in Chrome",
     "iosChromeStep2": "Tap Add to Home Screen",
     "iosChromeStep3": "Tap Add — done! 🍺",
-    "androidStep1": "Tap the {ellipsis} menu in Chrome",
+    "androidStep1": "Tap the <ellipsis></ellipsis> menu in Chrome",
     "androidStep2": "Tap Add to Home screen or Install app",
     "androidStep3": "Tap Install — done! 🍺"
   },

@@ -1,3 +1,4 @@
+/** @file Server action that stores the UI language in a cookie. */
 "use server";
 
 import { cookies } from "next/headers";

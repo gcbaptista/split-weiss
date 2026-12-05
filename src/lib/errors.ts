@@ -1,3 +1,6 @@
+/**
+ * @file `UserFacingError` and the conversion of any error into a message safe for action results.
+ */
 /** An error whose message is safe to show the user. Anything else is logged and replaced. */
 export class UserFacingError extends Error {
   constructor(message: string) {

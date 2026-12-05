@@ -1,3 +1,4 @@
+/** @file Cookie with the groups this browser visited recently. */
 import "server-only";
 
 import { cookies } from "next/headers";

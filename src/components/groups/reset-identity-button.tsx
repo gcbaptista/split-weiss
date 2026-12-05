@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { resetIdentity } from "@/app/actions/group.actions";
+import { resetIdentity } from "@/app/actions/identity.actions";
 import { Button } from "@/components/ui/button";
 
 interface ResetIdentityButtonProps {

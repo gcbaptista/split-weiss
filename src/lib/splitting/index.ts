@@ -1,3 +1,7 @@
+/**
+ * @file Shared split types and the seeded shuffle that distributes remainder pennies
+ * deterministically.
+ */
 import Decimal from "decimal.js";
 
 export interface SplitInput {

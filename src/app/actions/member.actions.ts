@@ -1,3 +1,4 @@
+/** @file Server actions that add, rename and remove group members. */
 "use server";
 
 import { db } from "@/lib/db";

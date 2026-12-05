@@ -3,22 +3,10 @@ import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 
 import { actAsDevice, cookieJar } from "../../../test/device";
-import {
-  createExpense,
-  deleteExpense,
-  getExpenseAuditLog,
-  revertExpense,
-  updateExpense,
-} from "./expense.actions";
-import {
-  addAndIdentifyAsMember,
-  createGroup,
-  identifyAsMember,
-  rememberRecentGroupVisit,
-  resetIdentity,
-  unlockGroup,
-  updateGroup,
-} from "./group.actions";
+import { createExpense, deleteExpense, updateExpense } from "./expense.actions";
+import { getExpenseAuditLog, revertExpense } from "./expense-audit.actions";
+import { createGroup, rememberRecentGroupVisit, unlockGroup, updateGroup } from "./group.actions";
+import { addAndIdentifyAsMember, identifyAsMember, resetIdentity } from "./identity.actions";
 import { addMember, removeMember, renameMember } from "./member.actions";
 import { createSettlement } from "./settlement.actions";
 
@@ -252,5 +240,24 @@ describe("expense history", () => {
       "snapshot",
     ]);
     expect((await revertExpense(corrupt.id)).error).toBe("This change can't be reverted");
+  });
+});
+
+describe("joining as a new member", () => {
+  it("links the device to the new member and records it in the group history", async () => {
+    const { groupId } = await groupAs("device-a", "Trip");
+    actAsDevice("device-b");
+
+    expect((await addAndIdentifyAsMember(groupId, "Bob")).error).toBeUndefined();
+
+    const bob = await db.groupMember.findFirstOrThrow({ where: { groupId, name: "Bob" } });
+    const access = await db.deviceAccess.findFirstOrThrow({
+      where: { groupId, deviceToken: "device-b" },
+    });
+    expect(access.memberId).toBe(bob.id);
+    const log = await db.groupAuditLog.findFirstOrThrow({
+      where: { groupId, action: "MEMBER_ADDED" },
+    });
+    expect(log.actorId).toBe(bob.id);
   });
 });

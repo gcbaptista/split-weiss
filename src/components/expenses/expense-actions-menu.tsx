@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, History, MoreVertical, Pencil, Trash2 } from "lucide-react";
-import type { useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,8 +14,6 @@ import {
 
 interface ExpenseActionsMenuProps {
   size?: "sm" | "md";
-  t: ReturnType<typeof useTranslations<"expenses">>;
-  tc: ReturnType<typeof useTranslations<"common">>;
   onEdit: () => void;
   onDuplicate: () => void;
   onHistory: () => void;
@@ -24,13 +22,13 @@ interface ExpenseActionsMenuProps {
 
 export function ExpenseActionsMenu({
   size = "md",
-  t,
-  tc,
   onEdit,
   onDuplicate,
   onHistory,
   onDelete,
 }: ExpenseActionsMenuProps) {
+  const t = useTranslations("expenses");
+  const tc = useTranslations("common");
   const btnCls = size === "sm" ? "h-7 w-7" : "h-8 w-8";
   const iconCls = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4";
   return (
@@ -41,7 +39,7 @@ export function ExpenseActionsMenu({
             variant="ghost"
             size="icon"
             className={`${btnCls} text-muted-foreground hover:text-foreground`}
-            aria-label="Expense actions"
+            aria-label={t("expenseActions")}
           />
         }
       >

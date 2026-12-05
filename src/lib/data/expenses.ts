@@ -1,3 +1,4 @@
+/** @file Data access layer: expense reads for group pages (list, balances, breakdown). */
 import "server-only";
 
 import { db } from "@/lib/db";

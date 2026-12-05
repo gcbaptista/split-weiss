@@ -1,3 +1,4 @@
+/** @file Parses a Frankfurter `/rates` response into one date's rates. */
 /** One entry of a Frankfurter v2 `/rates` response. */
 export interface RateEntry {
   date: string;
