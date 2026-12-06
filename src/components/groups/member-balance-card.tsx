@@ -1,7 +1,7 @@
 "use client";
 import Decimal from "decimal.js";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { MemberHistoryItem } from "@/lib/balances/member-history";
@@ -29,10 +29,11 @@ function SignedAmount({
   currency: string;
   threshold?: Decimal;
 }) {
+  const locale = useLocale();
   return (
     <>
       {value.gt(threshold) && "+"}
-      {formatCurrency(value.toString(), currency)}
+      {formatCurrency(value.toString(), currency, locale)}
     </>
   );
 }
@@ -58,6 +59,7 @@ export function MemberBalanceCard({
   currency,
   history,
 }: MemberBalanceCardProps) {
+  const locale = useLocale();
   const t = useTranslations("balances");
   const tc = useTranslations("common");
   const [isExpanded, setIsExpanded] = useState(false);
@@ -79,8 +81,8 @@ export function MemberBalanceCard({
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             {t("paidAndShare", {
-              paid: formatCurrency(paid, currency),
-              share: formatCurrency(share, currency),
+              paid: formatCurrency(paid, currency, locale),
+              share: formatCurrency(share, currency, locale),
             })}
           </p>
         </div>
@@ -129,6 +131,7 @@ function HistoryRow({
   memberName: string;
   currency: string;
 }) {
+  const locale = useLocale();
   const t = useTranslations("balances");
 
   let title: string;
@@ -144,7 +147,7 @@ function HistoryRow({
       settlement.fromUserId === memberId
         ? t("settlementTo", { name: settlement.toUser.name })
         : t("settlementFrom", { name: settlement.fromUser.name });
-    detail = formatCurrency(settlement.amount, settlement.currency);
+    detail = formatCurrency(settlement.amount, settlement.currency, locale);
   }
 
   return (
@@ -152,7 +155,7 @@ function HistoryRow({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium truncate">{title}</p>
         <p className="text-xs text-muted-foreground">
-          {formatDay(item.date)}
+          {formatDay(item.date, locale)}
           <span> · {detail}</span>
         </p>
       </div>

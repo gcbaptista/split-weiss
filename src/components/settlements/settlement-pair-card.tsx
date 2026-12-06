@@ -1,6 +1,6 @@
 "use client";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ export function SettlementPairCard({
   onSettleUp,
   onDelete,
 }: SettlementPairCardProps) {
+  const locale = useLocale();
   const t = useTranslations("settlements");
   const tc = useTranslations("common");
   const { debt } = pair;
@@ -49,7 +50,7 @@ export function SettlementPairCard({
           {debt ? (
             <>
               <span className="text-base font-semibold tabular-nums">
-                {formatCurrency(debt.amount, currency)}
+                {formatCurrency(debt.amount, currency, locale)}
               </span>
               <Button size="sm" variant={involvesMe ? "default" : "outline"} onClick={onSettleUp}>
                 {t("settleUp")}
@@ -90,6 +91,7 @@ function PairHistory({
   settlements: SettlementHistoryClient[];
   onDelete: (settlement: SettlementHistoryClient) => void;
 }) {
+  const locale = useLocale();
   const tc = useTranslations("common");
   const [isExpanded, setIsExpanded] = useState(false);
   const Chevron = isExpanded ? ChevronDown : ChevronRight;
@@ -112,12 +114,12 @@ function PairHistory({
               className="flex items-center justify-between gap-3 px-4 py-2.5 pl-9 bg-muted/10"
             >
               <p className="min-w-0 text-xs text-muted-foreground">
-                {formatDay(s.date)}
+                {formatDay(s.date, locale)}
                 {s.note && <span> · {s.note}</span>}
               </p>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-sm font-medium tabular-nums text-green-800 dark:text-green-400">
-                  {formatCurrency(s.amount, s.currency)}
+                  {formatCurrency(s.amount, s.currency, locale)}
                 </span>
                 <button
                   onClick={() => onDelete(s)}

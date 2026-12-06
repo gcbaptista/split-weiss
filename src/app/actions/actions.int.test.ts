@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "@/lib/db";
 
-import { actAsDevice, cookieJar } from "../../../test/device";
+import { actAsDevice, actFromIp, cookieJar } from "../../../test/device";
 import { createExpense, deleteExpense, updateExpense } from "./expense.actions";
 import { getExpenseAuditLog, revertExpense } from "./expense-audit.actions";
 import { createGroup, rememberRecentGroupVisit, unlockGroup, updateGroup } from "./group.actions";
@@ -150,13 +150,31 @@ describe("group passwords", () => {
     expect(cookieJar.has("split-weiss-recent-groups")).toBe(false);
   });
 
-  it("refuses unlocking after 10 wrong passwords, even with the right one", async () => {
+  it("refuses unlocking after 10 wrong passwords from one client, even with the right one", async () => {
     const { groupId } = await groupAs("device-a", "Locked", "s3cret");
 
     actAsDevice("guesser");
+    actFromIp("203.0.113.7");
     for (let i = 0; i < 10; i++) {
       expect((await unlockGroup({ groupId, password: `wrong-${i}` })).error).toBe("Wrong password");
     }
+    expect((await unlockGroup({ groupId, password: "s3cret" })).error).toMatch(/Too many/);
+
+    actAsDevice("friend");
+    actFromIp("198.51.100.2");
+    expect((await unlockGroup({ groupId, password: "s3cret" })).error).toBeUndefined();
+  });
+
+  it("refuses unlocking after 50 wrong passwords across clients", async () => {
+    const { groupId } = await groupAs("device-a", "Locked", "s3cret");
+
+    for (let i = 0; i < 50; i++) {
+      actAsDevice(`guesser-${i}`);
+      actFromIp(`203.0.113.${i}`);
+      expect((await unlockGroup({ groupId, password: `wrong-${i}` })).error).toBe("Wrong password");
+    }
+    actAsDevice("friend");
+    actFromIp("198.51.100.2");
     expect((await unlockGroup({ groupId, password: "s3cret" })).error).toMatch(/Too many/);
   });
 

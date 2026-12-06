@@ -8,8 +8,9 @@ describe("dates", () => {
 
   it("keeps the stored calendar day", () => {
     expect(dayKey(stored)).toBe("2026-12-01");
-    expect(formatDay(stored)).toBe("12/1/2026");
-    expect(formatDay("2026-12-01", { month: "long" })).toBe("December");
+    expect(formatDay(stored, "en")).toBe("12/1/2026");
+    expect(formatDay("2026-12-01", "en", { month: "long" })).toBe("December");
+    expect(formatDay("2026-12-01", "pt", { day: "numeric", month: "long" })).toBe("1 de dezembro");
   });
 
   it("adds days across month ends", () => {

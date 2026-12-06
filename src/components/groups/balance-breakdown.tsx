@@ -1,6 +1,6 @@
 "use client";
 import Decimal from "decimal.js";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { MemberBalanceCard } from "@/components/groups/member-balance-card";
 import { useGroupContext } from "@/contexts/group-context";
@@ -37,6 +37,7 @@ export function BalanceBreakdown({
   grandTotal,
   ratesByDate,
 }: BalanceBreakdownProps) {
+  const locale = useLocale();
   const { members, groupCurrency: currency, currentMemberId } = useGroupContext();
   const t = useTranslations("balances");
 
@@ -55,7 +56,9 @@ export function BalanceBreakdown({
     <div className="space-y-3">
       <div className="flex items-center justify-between px-1 pb-1">
         <span className="text-sm font-semibold text-muted-foreground">{t("groupTotal")}</span>
-        <span className="font-bold tabular-nums">{formatCurrency(grandTotal, currency)}</span>
+        <span className="font-bold tabular-nums">
+          {formatCurrency(grandTotal, currency, locale)}
+        </span>
       </div>
 
       <ul className="space-y-2">

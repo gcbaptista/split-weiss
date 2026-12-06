@@ -1,5 +1,5 @@
 "use client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
 
 import { getMemberAuditLog } from "@/app/actions/expense-audit.actions";
@@ -16,6 +16,7 @@ interface MemberAuditSheetProps {
 
 /** The expense changes a member made. */
 export function MemberAuditSheet({ groupId, member, onOpenChange }: MemberAuditSheetProps) {
+  const locale = useLocale();
   const tc = useTranslations("common");
   const ta = useTranslations("audit");
   const load = useCallback(() => getMemberAuditLog(groupId, member.id), [groupId, member.id]);
@@ -40,7 +41,7 @@ export function MemberAuditSheet({ groupId, member, onOpenChange }: MemberAuditS
                       <AuditActionBadge action={entry.action} />
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {formatDateTime(entry.createdAt)}
+                      {formatDateTime(entry.createdAt, locale)}
                     </span>
                   </div>
                   {entry.actor && (

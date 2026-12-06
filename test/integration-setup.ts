@@ -7,8 +7,9 @@ import { actAsDevice } from "./device";
 // What Next.js provides at request time, so server actions can run in plain Node.
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", async () => {
-  const { cookieJar } = await import("./device");
+  const { cookieJar, requestHeaders } = await import("./device");
   return {
+    headers: async () => new Headers([...requestHeaders]),
     cookies: async () => ({
       get: (name: string) => {
         const value = cookieJar.get(name);

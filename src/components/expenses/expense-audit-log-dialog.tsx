@@ -1,6 +1,6 @@
 "use client";
 import { Undo2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,7 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDay } from "@/lib/dates";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
-import type { ExpenseAuditLogEntry, ExpenseDelta, ExpenseStateSnapshot } from "@/types/audit";
+import type {
+  ExpenseAuditLogEntry,
+  ExpenseDelta,
+  ExpenseStateSnapshot,
+  SplitMode,
+} from "@/types/audit";
 
 interface Props {
   expenseId: string | null;
@@ -35,15 +40,27 @@ function splitsSummary(splits: ExpenseStateSnapshot["splits"]) {
   return splits.map((s) => `${s.userName}: ${s.amount}`).join(", ");
 }
 
+/** The split mode as the expense form labels it. */
+function useSplitModeLabel() {
+  const t = useTranslations("expenses");
+  return (mode: SplitMode) => (mode === "LOCK" ? t("splitModeAmount") : "%");
+}
+
 function SnapshotSummary({ state }: { state: ExpenseStateSnapshot }) {
+  const locale = useLocale();
+  const t = useTranslations("expenses");
+  const splitModeLabel = useSplitModeLabel();
   return (
     <p className="text-sm text-muted-foreground">
-      {formatCurrency(state.amount, state.currency)} · {state.splitMode} · Paid by {state.payerName}
+      {formatCurrency(state.amount, state.currency, locale)} · {splitModeLabel(state.splitMode)} ·{" "}
+      {t("paidBy")} {state.payerName}
     </p>
   );
 }
 
 function DeltaContent({ delta }: { delta: ExpenseDelta }) {
+  const locale = useLocale();
+  const splitModeLabel = useSplitModeLabel();
   const ta = useTranslations("audit");
   const hasChanges =
     delta.title ||
@@ -83,15 +100,15 @@ function DeltaContent({ delta }: { delta: ExpenseDelta }) {
       {delta.splitMode && (
         <DiffRow
           label={ta("splitModeLabel")}
-          before={delta.splitMode.from}
-          after={delta.splitMode.to}
+          before={splitModeLabel(delta.splitMode.from)}
+          after={splitModeLabel(delta.splitMode.to)}
         />
       )}
       {delta.date && (
         <DiffRow
           label={ta("dateLabel")}
-          before={formatDay(delta.date.from)}
-          after={formatDay(delta.date.to)}
+          before={formatDay(delta.date.from, locale)}
+          after={formatDay(delta.date.to, locale)}
         />
       )}
       {delta.splits && (
@@ -137,6 +154,7 @@ function EntryContent({ entry }: { entry: ExpenseAuditLogEntry }) {
 }
 
 function ExpenseAuditLogContent({ expenseId }: { expenseId: string }) {
+  const locale = useLocale();
   const tc = useTranslations("common");
   const ta = useTranslations("audit");
   const [reverting, setReverting] = useState<string | null>(null);
@@ -167,7 +185,7 @@ function ExpenseAuditLogContent({ expenseId }: { expenseId: string }) {
                   <AuditActionBadge action={entry.action} />
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  {formatDateTime(entry.createdAt)}
+                  {formatDateTime(entry.createdAt, locale)}
                 </span>
               </div>
               <EntryContent entry={entry} />
