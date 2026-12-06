@@ -30,7 +30,7 @@ export interface SplitInputState {
 
 interface UseSplitInputsOptions {
   members: MemberSummary[];
-  initialExpense?: ExpenseWithSplitsClient;
+  initialExpense?: ExpenseWithSplitsClient | undefined;
   /** The amount as typed. */
   amount: string;
   errorMessage: string;
