@@ -32,7 +32,7 @@ export interface NetBalance {
   netAmount: Decimal;
 }
 
-export type BalancesResult =
+type BalancesResult =
   | { ok: true; balances: Map<string, NetBalance>; isApproximate: boolean }
   | { ok: false; missing: MissingRate[] };
 

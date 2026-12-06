@@ -4,7 +4,7 @@
  */
 import Decimal from "decimal.js";
 
-export interface PercentageRow {
+interface PercentageRow {
   isIncluded: boolean;
   isLocked: boolean;
   percentage: string;

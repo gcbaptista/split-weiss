@@ -24,8 +24,6 @@ export const updateGroupSchema = z.object({
   currency: currencySchema.optional(),
 });
 
-export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
-
 export const addMemberSchema = z.object({
   groupId: idSchema,
   name: memberNameSchema,
@@ -39,7 +37,6 @@ export const memberRefSchema = z.object({
 export const renameMemberSchema = memberRefSchema.extend({ name: memberNameSchema });
 
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
-export type AddMemberInput = z.infer<typeof addMemberSchema>;
 
 export const verifyGroupPasswordSchema = z.object({
   groupId: idSchema,
@@ -49,6 +46,3 @@ export const verifyGroupPasswordSchema = z.object({
 export const updateGroupPasswordSchema = z.object({
   password: passwordSchema.nullable(),
 });
-
-export type VerifyGroupPasswordInput = z.infer<typeof verifyGroupPasswordSchema>;
-export type UpdateGroupPasswordInput = z.infer<typeof updateGroupPasswordSchema>;

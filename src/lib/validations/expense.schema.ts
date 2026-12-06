@@ -10,7 +10,7 @@ import {
   positiveAmountSchema,
 } from "./common";
 
-export const splitEntrySchema = z.object({
+const splitEntrySchema = z.object({
   userId: idSchema,
   amount: nonNegativeAmountSchema.optional(),
   percentage: percentageSchema.optional(),
@@ -35,4 +35,3 @@ export const createExpenseSchema = z
   });
 
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
-export type SplitEntryInput = z.infer<typeof splitEntrySchema>;

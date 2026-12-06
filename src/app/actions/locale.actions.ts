@@ -2,17 +2,22 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { z } from "zod";
 
-import { type Locale, locales } from "@/i18n/config";
+import { locales } from "@/i18n/config";
+import type { ActionResult } from "@/types/api";
 
-export async function setLocale(locale: string) {
-  if (!locales.includes(locale as Locale)) {
-    return { error: "Invalid locale" };
-  }
+const localeSchema = z.enum(locales);
+
+/** Stores the language. Writing the cookie re-renders the page in it. */
+export async function setLocale(locale: string): Promise<ActionResult> {
+  const parsed = localeSchema.safeParse(locale);
+  if (!parsed.success) return { error: "Invalid locale" };
   const cookieStore = await cookies();
-  cookieStore.set("locale", locale, {
+  cookieStore.set("locale", parsed.data, {
     path: "/",
-    maxAge: 60 * 60 * 24 * 365, // 1 year
+    maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
+  return { data: undefined };
 }

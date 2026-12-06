@@ -1,5 +1,4 @@
 import type {
-  ExchangeRateCache,
   Expense,
   ExpenseSplit,
   Group,
@@ -8,7 +7,7 @@ import type {
   SplitMode,
 } from "@prisma/client";
 
-export type { ExchangeRateCache, Expense, ExpenseSplit, Group, GroupMember, Settlement, SplitMode };
+export type { SplitMode };
 
 export type MemberSummary = Pick<GroupMember, "id" | "name">;
 
@@ -16,11 +15,6 @@ export type GroupWithMembers = Pick<Group, "id" | "name" | "emoji" | "currency">
   hasPassword: boolean;
   members: MemberSummary[];
 };
-
-export interface ExpenseWithSplits extends Expense {
-  splits: (ExpenseSplit & { user: MemberSummary })[];
-  payer: MemberSummary;
-}
 
 // Client-safe version with Decimal converted to string
 export interface ExpenseWithSplitsClient extends Omit<Expense, "amount"> {

@@ -20,7 +20,7 @@ export const auditLogSelect = {
   actor: { select: { id: true, name: true } },
 } satisfies Prisma.ExpenseAuditLogSelect;
 
-export type AuditLogRow = Prisma.ExpenseAuditLogGetPayload<{ select: typeof auditLogSelect }> & {
+type AuditLogRow = Prisma.ExpenseAuditLogGetPayload<{ select: typeof auditLogSelect }> & {
   expense?: { title: string } | null;
 };
 

@@ -179,7 +179,9 @@ Also:
   throwaway Postgres (`DATABASE_ADAPTER=pg`). Cover user-visible flows that broke or could break:
   splits, settle-up, undo, access control. Select elements by role and accessible name, so a test
   failing to find a field usually means a missing label.
-- Before pushing, run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. Pre-commit runs
+- Before pushing, run `pnpm typecheck && pnpm lint && pnpm knip && pnpm test && pnpm build`.
+  `knip` fails on unused files, exports and dependencies: delete them, or drop the `export` when
+  only the file itself uses it. `src/components/ui/` (shadcn) is ignored. Pre-commit runs
   format, lint and tests. CI (`.github/workflows/ci.yml`) runs all of them on every PR and on `main`.
 - Before production, follow the checklist: Lighthouse in incognito, Core Web Vitals and bundle
   size for new dependencies.

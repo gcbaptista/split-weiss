@@ -11,7 +11,7 @@ interface SpendingExpense {
   splits: { userId: string; amount: { toString(): string } }[];
 }
 
-export interface MemberSpending {
+interface MemberSpending {
   paid: Decimal;
   share: Decimal;
 }

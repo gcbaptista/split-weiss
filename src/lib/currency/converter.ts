@@ -34,13 +34,13 @@ export function convert(
   return new Decimal(amount).div(fromRate).mul(toRate);
 }
 
-export type RatePick = { rates: ExchangeRates; isApproximate: boolean };
+type RatePick = { rates: ExchangeRates; isApproximate: boolean };
 
 /**
  * Rates to convert `currency` to `groupCurrency` for an item dated `date`: that day's rates if they
  * quote the currency, else the latest rates (approximate). Undefined when neither has it.
  */
-export function pickRates(
+function pickRates(
   ratesByDate: RatesByDate,
   date: Date,
   currency: string,
@@ -75,7 +75,7 @@ export interface MissingRate {
   date: string;
 }
 
-export interface RateCoverage {
+interface RateCoverage {
   /** Some item uses a rate from another day. */
   isApproximate: boolean;
   /** Items with no rate at all, one entry per currency and date. */

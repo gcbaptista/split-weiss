@@ -9,7 +9,7 @@ import { formatCurrency } from "@/lib/utils";
 import type { ExchangeRates } from "@/types/currency";
 import type { ExpenseBreakdownClient, SettlementBreakdownClient } from "@/types/database";
 
-export interface MemberSpend {
+interface MemberSpend {
   userId: string;
   paid: string;
   share: string;

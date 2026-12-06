@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 
@@ -12,14 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 export function LocaleSwitcher() {
   const currentLocale = useLocale();
   const t = useTranslations("common");
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   function handleSelect(locale: string | null) {
     if (!locale || locale === currentLocale) return;
     startTransition(async () => {
       await setLocale(locale);
-      router.refresh();
     });
   }
 

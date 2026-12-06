@@ -19,7 +19,7 @@ import { memberSelect } from "@/lib/prisma-selects";
 import { getRecentGroupIds, rememberRecentGroup } from "@/lib/recent-groups";
 import type { GroupWithMembers } from "@/types/database";
 
-export type GroupRequestAccess =
+type GroupRequestAccess =
   | { status: "not-found" }
   | { status: "locked" }
   | { status: "needs-identity"; group: GroupWithMembers }
