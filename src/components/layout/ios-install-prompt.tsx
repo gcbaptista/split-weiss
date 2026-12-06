@@ -31,6 +31,10 @@ function visitCount(): number {
   return Number.parseInt(readStorage(VISIT_COUNT_KEY) ?? "0", 10) || 0;
 }
 
+// Read when the chunk loads, before the effect below counts this visit: re-reading the
+// count after that write would show the prompt on the very first visit.
+const previousVisits = typeof window === "undefined" ? 0 : visitCount();
+
 function detectPlatform(): Platform {
   if (typeof navigator === "undefined") return null;
   const ua = navigator.userAgent;
@@ -97,8 +101,7 @@ export function IosInstallPrompt() {
       if (!detected) return null;
 
       if (readStorage(STORAGE_KEY)) return null;
-      // Read on every render, so it must not write. The current visit is counted below.
-      return visitCount() + 1 >= MIN_VISITS ? detected : null;
+      return previousVisits + 1 >= MIN_VISITS ? detected : null;
     },
     () => null
   );
