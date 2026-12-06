@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 
 import type { NetBalance } from "./calculator";
 
-export interface SimplifiedDebt {
+interface SimplifiedDebt {
   fromUserId: string;
   toUserId: string;
   amount: Decimal;

@@ -7,7 +7,7 @@ interface CurrencyInfo {
 /**
  * Single source of truth for all supported currencies.
  */
-export const CURRENCY_DATA = {
+const CURRENCY_DATA = {
   EUR: { name: "Euro", symbol: "€" },
   USD: { name: "US Dollar", symbol: "$" },
   GBP: { name: "British Pound", symbol: "£" },

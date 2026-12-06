@@ -36,7 +36,7 @@ export async function resolveOriginalExpenseId(expenseId: string): Promise<strin
   return linked?.originalExpenseId ?? expenseId;
 }
 
-export type SplitCreate = {
+type SplitCreate = {
   userId: string;
   amount: string;
   percentage: string | null;

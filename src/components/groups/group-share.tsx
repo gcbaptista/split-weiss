@@ -3,7 +3,7 @@
 import { Check, Copy, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -17,6 +17,11 @@ export function GroupShare({ groupName, groupUrl, hasPassword }: GroupShareProps
   const t = useTranslations("settings");
   const tc = useTranslations("common");
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const supportsShare = useSyncExternalStore(
     () => () => {},
     () => !!navigator.share,
@@ -30,7 +35,6 @@ export function GroupShare({ groupName, groupUrl, hasPassword }: GroupShareProps
       : t("shareTextOpen", { name: groupName, url: groupUrl });
     await navigator.clipboard.writeText(text);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }
 
   async function handleShare() {
