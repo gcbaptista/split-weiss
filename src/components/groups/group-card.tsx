@@ -26,7 +26,7 @@ export async function GroupCard({ group }: GroupCardProps) {
             <div className="flex items-center gap-2">
               {group.emoji && <span className="text-2xl">{group.emoji}</span>}
               <div>
-                <h3 className="font-semibold leading-none">{group.name}</h3>
+                <h2 className="font-semibold leading-none">{group.name}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{group.currency}</p>
               </div>
             </div>

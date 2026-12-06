@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 
 import { addMember, createGroup, openAddExpense } from "./helpers";
 
@@ -39,5 +39,33 @@ test.describe("on a tablet-width screen", () => {
     await expect(
       page.getByRole("button", { name: "Add expense" }).filter({ visible: true })
     ).toHaveCount(1);
+  });
+});
+
+test.describe("on an Android phone", () => {
+  test.use({ userAgent: devices["Pixel 5"].userAgent });
+
+  test("the install prompt waits for a second visit even when the page re-renders", async ({
+    page,
+    context,
+  }) => {
+    const group = await createGroup(page, { name: "Install trip", creator: "Alice" });
+    // Storage cleared but access kept (e.g. Safari purging site data): the next visit counts
+    // as the first, and recording the recent group re-renders the route during it.
+    await page.evaluate(() => localStorage.clear());
+    await context.clearCookies({ name: "split-weiss-recent-groups" });
+    const prompt = page.getByText("Install SplitWeiss");
+
+    await page.goto(group);
+    await expect
+      .poll(async () =>
+        (await context.cookies()).some((c) => c.name === "split-weiss-recent-groups")
+      )
+      .toBe(true);
+    await page.waitForLoadState("networkidle");
+    await expect(prompt).toBeHidden();
+
+    await page.reload();
+    await expect(prompt).toBeVisible();
   });
 });
