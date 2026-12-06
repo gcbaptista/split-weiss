@@ -17,5 +17,3 @@ export const createSettlementSchema = z
     message: "Can't settle with yourself",
     path: ["toUserId"],
   });
-
-export type CreateSettlementInput = z.infer<typeof createSettlementSchema>;

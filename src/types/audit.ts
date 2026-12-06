@@ -22,7 +22,7 @@ export type ExpenseStateSnapshot = {
 };
 
 /** A single field change: what it was → what it became */
-export type FieldChange<T = string> = {
+type FieldChange<T = string> = {
   from: T;
   to: T;
 };
