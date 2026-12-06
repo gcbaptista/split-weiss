@@ -1,6 +1,6 @@
 "use client";
 import Decimal from "decimal.js";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -37,6 +37,7 @@ export function SettleUpDialog({
   currency,
   onSettled,
 }: SettleUpDialogProps) {
+  const locale = useLocale();
   const t = useTranslations("settlements");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -78,7 +79,8 @@ export function SettleUpDialog({
           <p className="text-sm text-muted-foreground">
             <strong>{debt.fromName}</strong>
             {" → "}
-            <strong>{debt.toName}</strong> {formatCurrency(debt.amount.toString(), currency)}
+            <strong>{debt.toName}</strong>{" "}
+            {formatCurrency(debt.amount.toString(), currency, locale)}
           </p>
           <div className="space-y-1">
             <Label>{t("noteOptional")}</Label>

@@ -12,7 +12,7 @@ interface SplitModeSelectorProps {
 export function SplitModeSelector({ value, onChange }: SplitModeSelectorProps) {
   const t = useTranslations("expenses");
   return (
-    <Tabs value={value} onValueChange={(v) => onChange(v as SplitMode)}>
+    <Tabs value={value} onValueChange={(v) => (v === "LOCK" || v === "PERCENTAGE") && onChange(v)}>
       <TabsList className="flex w-full">
         <TabsTrigger value="LOCK" className="flex-1 text-xs sm:text-sm">
           {t("splitModeAmount")}

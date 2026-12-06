@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -18,17 +18,20 @@ interface ExpenseAmountProps {
 }
 
 function ExpenseAmount({ amount, currency, convertedAmount, groupCurrency }: ExpenseAmountProps) {
+  const locale = useLocale();
   return convertedAmount ? (
     <>
       <span className="text-base font-semibold tabular-nums">
-        {formatCurrency(amount, currency)}
+        {formatCurrency(amount, currency, locale)}
       </span>
       <p className="text-[10px] text-muted-foreground tabular-nums">
-        ≈ {formatCurrency(convertedAmount, groupCurrency)}
+        ≈ {formatCurrency(convertedAmount, groupCurrency, locale)}
       </p>
     </>
   ) : (
-    <span className="text-base font-semibold tabular-nums">{formatCurrency(amount, currency)}</span>
+    <span className="text-base font-semibold tabular-nums">
+      {formatCurrency(amount, currency, locale)}
+    </span>
   );
 }
 
@@ -53,6 +56,7 @@ export function ExpenseItem({
   onHistory,
   onDelete,
 }: ExpenseItemProps) {
+  const locale = useLocale();
   const t = useTranslations("expenses");
   const tc = useTranslations("common");
   const amountProps = { amount: e.amount, currency: e.currency, convertedAmount, groupCurrency };
@@ -82,7 +86,7 @@ export function ExpenseItem({
 
         <p className="text-xs text-muted-foreground">
           {t("paid", { name: e.payerId === currentMemberId ? tc("you") : e.payer.name })} ·{" "}
-          {formatDay(e.date)}
+          {formatDay(e.date, locale)}
           {e.excludeFromBalances && ` · ${t("notSplit")}`}
         </p>
 

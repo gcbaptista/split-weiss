@@ -2,6 +2,7 @@
  * @file Calendar days as YYYY-MM-DD. Stored dates are days at UTC midnight; a day the user picks
  * starts from their local today.
  */
+import { formattingLocale } from "@/i18n/config";
 
 /** The calendar day of a stored date. */
 export const dayKey = (date: Date | string) => new Date(date).toISOString().slice(0, 10);
@@ -15,10 +16,14 @@ export function todayLocalDate(): string {
 }
 
 /** Formats a stored day (a Date at UTC midnight, or YYYY-MM-DD) without shifting it to local time. */
-export function formatDay(date: Date | string, options?: Intl.DateTimeFormatOptions): string {
+export function formatDay(
+  date: Date | string,
+  locale: string,
+  options?: Intl.DateTimeFormatOptions
+): string {
   const d =
     typeof date === "string" && date.length === 10 ? new Date(`${date}T00:00:00Z`) : new Date(date);
-  return d.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  return d.toLocaleDateString(formattingLocale(locale), { ...options, timeZone: "UTC" });
 }
 
 /** The day `days` after `day` (YYYY-MM-DD). */
