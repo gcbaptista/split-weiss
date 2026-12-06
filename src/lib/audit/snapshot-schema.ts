@@ -18,15 +18,15 @@ const splitMode = z.enum(["PERCENTAGE", "LOCK"]);
 const change = <T extends z.ZodType>(value: T) => z.object({ from: value, to: value });
 
 const delta = z.object({
-  title: change(z.string()).optional(),
-  amount: change(z.string()).optional(),
-  currency: change(z.string()).optional(),
-  splitMode: change(splitMode).optional(),
-  excludeFromBalances: change(z.boolean()).optional(),
-  date: change(z.string()).optional(),
-  payerId: change(z.string()).optional(),
-  payerName: change(z.string()).optional(),
-  splits: change(z.array(split)).optional(),
+  title: change(z.string()).exactOptional(),
+  amount: change(z.string()).exactOptional(),
+  currency: change(z.string()).exactOptional(),
+  splitMode: change(splitMode).exactOptional(),
+  excludeFromBalances: change(z.boolean()).exactOptional(),
+  date: change(z.string()).exactOptional(),
+  payerId: change(z.string()).exactOptional(),
+  payerName: change(z.string()).exactOptional(),
+  splits: change(z.array(split)).exactOptional(),
 });
 
 const state = z.object({
@@ -34,7 +34,7 @@ const state = z.object({
   amount: z.string(),
   currency: z.string(),
   splitMode,
-  excludeFromBalances: z.boolean().optional(),
+  excludeFromBalances: z.boolean().exactOptional(),
   date: z.string(),
   payerId: z.string(),
   payerName: z.string(),

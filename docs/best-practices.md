@@ -136,8 +136,12 @@ Also:
 
 ## TypeScript
 
-- `strict` and `noUncheckedIndexedAccess` stay on. Avoid `any` and `as unknown as`. If you need a
-  cast, the type is probably wrong.
+- `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` stay on. Avoid `any` and
+  `as unknown as`. If you need a cast, the type is probably wrong.
+- `x?: T` means "may be absent"; write `x?: T | undefined` when callers pass `undefined` (props
+  from `.find()`, Zod `.optional()` output). Pass `null` to Prisma for an empty nullable column.
+  Use Zod `.exactOptional()` only for data that can't carry `undefined` (JSON from the database):
+  React sends `undefined` explicitly in action payloads.
 - Types must match what crosses the wire: client types use `string` for `Decimal` columns
   (`*Client` types in `src/types/database.ts`).
 - Use discriminated unions for results (`{ ok: true, … } | { ok: false, error }`) and narrow them,

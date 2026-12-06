@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 interface ResetIdentityButtonProps {
   groupId: string;
-  currentMemberName?: string;
+  currentMemberName?: string | undefined;
 }
 
 export function ResetIdentityButton({ groupId, currentMemberName }: ResetIdentityButtonProps) {

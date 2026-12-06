@@ -6,9 +6,9 @@ import Decimal from "decimal.js";
 
 export interface SplitInput {
   userId: string;
-  percentage?: string;
-  amount?: string;
-  isLocked?: boolean;
+  percentage?: string | undefined;
+  amount?: string | undefined;
+  isLocked?: boolean | undefined;
 }
 
 export interface SplitResult {

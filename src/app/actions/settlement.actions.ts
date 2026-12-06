@@ -32,7 +32,7 @@ export async function createSettlement(formData: unknown): Promise<ActionResult<
           toUserId,
           amount,
           currency,
-          note,
+          note: note ?? null,
           date: new Date(date),
         },
         select: { id: true },
