@@ -48,7 +48,7 @@ export default async function LandingPage() {
             </div>
           </section>
         ) : (
-          <section className="py-24 text-center space-y-6 max-w-2xl mx-auto">
+          <section className="pt-8 pb-8 sm:pt-20 text-center space-y-6 max-w-2xl mx-auto">
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl leading-tight">
               {t("heroTitle")}
             </h1>
@@ -68,7 +68,7 @@ export default async function LandingPage() {
           </section>
         )}
 
-        <section className="py-10">
+        <section className="pb-10">
           <div className="grid gap-4 sm:grid-cols-3">
             {features.map((f) => (
               <div key={f.title} className="rounded-xl border bg-card p-6 space-y-3">
