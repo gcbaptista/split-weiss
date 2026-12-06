@@ -13,7 +13,7 @@ import { ExpenseActionsMenu } from "./expense-actions-menu";
 interface ExpenseAmountProps {
   amount: string;
   currency: string;
-  convertedAmount?: string;
+  convertedAmount?: string | undefined;
   groupCurrency: string;
 }
 
@@ -39,7 +39,7 @@ interface ExpenseItemProps {
   expense: ExpenseWithSplitsClient;
   currentMemberId?: string;
   groupCurrency: string;
-  convertedAmount?: string;
+  convertedAmount?: string | undefined;
   onEdit: () => void;
   onDuplicate: () => void;
   onHistory: () => void;

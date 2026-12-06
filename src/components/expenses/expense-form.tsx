@@ -36,8 +36,8 @@ import { SplitEditor } from "./split-editor";
 
 interface ExpenseFormProps {
   onSuccess?: () => void;
-  expenseId?: string;
-  initialExpense?: ExpenseWithSplitsClient;
+  expenseId?: string | undefined;
+  initialExpense?: ExpenseWithSplitsClient | undefined;
 }
 
 /** Form values for a new expense, or for editing or duplicating `initialExpense`. */
