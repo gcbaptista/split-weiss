@@ -29,7 +29,8 @@
 
 # local tool artifacts
 .playwright-mcp/
-.claude/
+.claude/*
+!.claude/settings.json
 supabase/.temp/
 
 # debug

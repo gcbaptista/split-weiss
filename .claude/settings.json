@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X DELETE repos/gcbaptista/split-weiss/git/refs/heads/claude/*)",
+      "Bash(git push --force-with-lease *)"
+    ]
+  }
+}
