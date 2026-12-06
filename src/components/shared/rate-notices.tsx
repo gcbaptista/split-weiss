@@ -1,5 +1,5 @@
 import { AlertTriangle } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import type { MissingRate } from "@/lib/currency/converter";
 import { formatDay } from "@/lib/dates";
@@ -18,7 +18,7 @@ export function StaleRatesWarning({ message }: { message: string }) {
 
 /** Shown in place of totals when some item has no exchange rate at all. */
 export async function RatesUnavailable({ missing }: { missing: MissingRate[] }) {
-  const t = await getTranslations("common");
+  const [t, locale] = await Promise.all([getTranslations("common"), getLocale()]);
   return (
     <div
       role="alert"
@@ -32,7 +32,7 @@ export async function RatesUnavailable({ missing }: { missing: MissingRate[] }) 
       <ul className="list-inside list-disc">
         {missing.map((m) => (
           <li key={`${m.currency}:${m.date}`}>
-            {m.currency} · {formatDay(m.date)}
+            {m.currency} · {formatDay(m.date, locale)}
           </li>
         ))}
       </ul>

@@ -41,8 +41,9 @@ Also:
   Actions run one at a time per client, so a slow one also delays the next submission.
 - Every export in a `"use server"` file is a live endpoint, used by the UI or not. Delete unused
   actions instead of leaving them exported.
-- Expensive or guessable operations need a limit. Password unlocks are capped per group
-  (`UNLOCK_FAILED` rows in `GroupAuditLog`, see `unlockGroupAccess`).
+- Expensive or guessable operations need a limit. Password unlocks are capped per client (hashed
+  IP, so one guesser can't lock everyone out) and, higher, per group (`UNLOCK_FAILED` rows in
+  `GroupAuditLog`, see `unlockGroupAccess`).
 - Background work after the response goes in `after()` from `next/server`. A floating promise
   (`void (async () => …)()`) may be killed on Vercel.
 
@@ -68,8 +69,10 @@ Also:
 - Reverts must be idempotent and consistent. A deletion can only be restored once, and a revert is
   refused if the result wouldn't add up (splits ≠ amount) or references people no longer in the
   group.
-- Delete with undo through `useUndoableDelete` (`src/hooks/use-undoable-delete.ts`): it hides the
-  item at once, shows the undo toast and ignores a second tap while restoring.
+- Reversible deletions are undone, not confirmed: use `useUndoableDelete`
+  (`src/hooks/use-undoable-delete.ts`) instead of a confirmation dialog or your own optimistic
+  hiding. It handles the undo toast and double taps; the restore path must be idempotent (for
+  expenses, `revertExpense`). Actions that can't be undone still ask for confirmation.
 
 ## Validation (`src/lib/validations/`)
 
@@ -91,6 +94,9 @@ Also:
   stale-rates warning for approximate rates and `RatesUnavailable` for missing ones, never a number.
 - The rates API dates each currency separately. Parse a response with `ratesAsOf()`, and cache only
   the dates that were asked for.
+- Dates and money are formatted in the UI language: pass the locale (`useLocale()`, or
+  `getLocale()` in async Server Components) to `formatDay()`, `formatCurrency()` and
+  `formatDateTime()`. `formattingLocale()` maps `pt` to Portugal's format.
 - A "today" chosen by the user uses `todayLocalDate()`, not `new Date().toISOString()` (that gives
   the UTC day).
 - Stored dates are calendar days at UTC midnight. Use the helpers in `src/lib/dates.ts`: `dayKey()`

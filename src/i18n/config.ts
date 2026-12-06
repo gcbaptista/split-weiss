@@ -12,3 +12,6 @@ export const localeNames: Record<Locale, string> = {
   nl: "Nederlands",
   pl: "Polski",
 };
+
+/** The Intl locale for dates and numbers: Portuguese as in Portugal (Intl's "pt" is Brazilian). */
+export const formattingLocale = (locale: string) => (locale === "pt" ? "pt-PT" : locale);

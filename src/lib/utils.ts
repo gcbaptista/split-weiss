@@ -3,16 +3,16 @@ import { type ClassValue, clsx } from "clsx";
 import Decimal from "decimal.js";
 import { twMerge } from "tailwind-merge";
 
+import { formattingLocale } from "@/i18n/config";
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Format a date+time string or Date object using a fixed locale ("en-US").
- */
-export function formatDateTime(date: string | Date): string {
+/** Formats a date and time in `locale`, in the viewer's time zone. */
+export function formatDateTime(date: string | Date, locale: string): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleString("en-US");
+  return d.toLocaleString(formattingLocale(locale));
 }
 
 /**
@@ -29,7 +29,7 @@ export function sanitizeDecimalInput(raw: string): string {
 }
 
 /** Formats money for display, rounded half-up to 2 decimals in Decimal before Intl sees it. */
-export function formatCurrency(amount: string | number, currency: string): string {
+export function formatCurrency(amount: string | number, currency: string, locale: string): string {
   let rounded: Decimal;
   try {
     rounded = new Decimal(amount).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
@@ -38,8 +38,7 @@ export function formatCurrency(amount: string | number, currency: string): strin
   }
   if (!rounded.isFinite()) return `0.00 ${currency}`;
   try {
-    // Use a fixed locale to avoid server/client formatting mismatches.
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat(formattingLocale(locale), {
       style: "currency",
       currency,
       minimumFractionDigits: 2,

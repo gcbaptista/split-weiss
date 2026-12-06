@@ -4,6 +4,8 @@
  */
 import "server-only";
 
+import { createHash } from "crypto";
+import { headers } from "next/headers";
 import { cache } from "react";
 
 import { db } from "@/lib/db";
@@ -142,36 +144,53 @@ export async function getRecentAccessibleGroups() {
     .filter((group): group is NonNullable<typeof group> => group !== undefined);
 }
 
-const UNLOCK_MAX_FAILURES = 10;
+// Per client, so one person guessing doesn't lock everyone else out; per group, a higher cap
+// bounds guessing spread over many clients.
+const UNLOCK_MAX_FAILURES_PER_CLIENT = 10;
+const UNLOCK_MAX_FAILURES_PER_GROUP = 50;
 const UNLOCK_WINDOW_MS = 15 * 60 * 1000;
+
+/** Identifies the client by a hash of its IP (salted per group), so no IP is stored. */
+async function unlockClientKey(groupId: string): Promise<string> {
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  return createHash("sha256").update(`${groupId}:${ip}`).digest("hex").slice(0, 32);
+}
 
 export async function unlockGroupAccess(
   groupId: string,
   password: string
 ): Promise<"ok" | "not-found" | "no-password" | "wrong-password" | "rate-limited"> {
-  const [group, recentFailures] = await Promise.all([
+  const clientKey = await unlockClientKey(groupId);
+  const recentFailures = {
+    groupId,
+    action: "UNLOCK_FAILED" as const,
+    createdAt: { gte: new Date(Date.now() - UNLOCK_WINDOW_MS) },
+  };
+  const [group, groupFailures, clientFailures] = await Promise.all([
     db.group.findUnique({
       where: { id: groupId },
       select: { passwordHash: true },
     }),
+    db.groupAuditLog.count({ where: recentFailures }),
     db.groupAuditLog.count({
-      where: {
-        groupId,
-        action: "UNLOCK_FAILED",
-        createdAt: { gte: new Date(Date.now() - UNLOCK_WINDOW_MS) },
-      },
+      where: { ...recentFailures, details: { path: ["client"], equals: clientKey } },
     }),
   ]);
 
   if (!group) return "not-found";
   if (!group.passwordHash) return "no-password";
-  // Per group, so guessing from many devices doesn't get around it.
-  if (recentFailures >= UNLOCK_MAX_FAILURES) return "rate-limited";
+  if (
+    clientFailures >= UNLOCK_MAX_FAILURES_PER_CLIENT ||
+    groupFailures >= UNLOCK_MAX_FAILURES_PER_GROUP
+  ) {
+    return "rate-limited";
+  }
 
   const isValid = await verifyPassword(password, group.passwordHash);
   if (!isValid) {
     await db.groupAuditLog.create({
-      data: { groupId, action: "UNLOCK_FAILED", details: {} },
+      data: { groupId, action: "UNLOCK_FAILED", details: { client: clientKey } },
     });
     return "wrong-password";
   }
