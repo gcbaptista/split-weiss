@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import React from "react";
 import {
   Controller,
@@ -12,6 +13,7 @@ import {
 
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { validationMessage } from "@/lib/validations/messages";
 
 const Form = FormProvider;
 
@@ -86,8 +88,8 @@ function FormControl({ children, ...props }: React.ComponentProps<"div">) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField();
-  const body = error?.message;
-  if (!body) return null;
+  const t = useTranslations("errors");
+  if (!error) return null;
   return (
     <p
       id={formMessageId}
@@ -95,7 +97,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
       className={cn("text-[0.8rem] text-destructive", className)}
       {...props}
     >
-      {body}
+      {validationMessage(t, error.message)}
     </p>
   );
 }

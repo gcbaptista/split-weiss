@@ -1,3 +1,4 @@
+import { createTranslator } from "next-intl";
 import { afterAll, beforeEach, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -20,6 +21,14 @@ vi.mock("next/headers", async () => {
     }),
   };
 });
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: string) => {
+    const { cookieJar } = await import("./device");
+    const locale = cookieJar.get("locale") ?? "en";
+    const { default: messages } = await import(`../src/messages/${locale}.json`);
+    return createTranslator({ locale, messages, namespace });
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
 

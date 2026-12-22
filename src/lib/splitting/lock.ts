@@ -14,12 +14,12 @@ import { seededShuffle } from "./index";
  */
 export function calculateLock(total: Decimal | string, inputs: SplitInput[]): SplitResult[] {
   const t = new Decimal(total);
-  if (inputs.length === 0) throw new UserFacingError("Include at least one person");
+  if (inputs.length === 0) throw new UserFacingError("includeAtLeastOne");
   for (const i of inputs) {
     if (!i.isLocked) continue;
     const raw = i.amount?.trim() || "0";
     if (Number.isNaN(Number(raw)) || new Decimal(raw).isNegative()) {
-      throw new UserFacingError("Amounts can't be negative");
+      throw new UserFacingError("amountNegative");
     }
   }
   const locked = inputs.filter((i) => i.isLocked);
@@ -31,9 +31,10 @@ export function calculateLock(total: Decimal | string, inputs: SplitInput[]): Sp
   );
 
   if (lockedSum.greaterThan(t)) {
-    throw new UserFacingError(
-      `Locked amounts (${lockedSum.toFixed(2)}) exceed total (${t.toFixed(2)})`
-    );
+    throw new UserFacingError("lockedExceedTotal", {
+      locked: lockedSum.toFixed(2),
+      total: t.toFixed(2),
+    });
   }
 
   const remaining = t.minus(lockedSum);
@@ -46,7 +47,7 @@ export function calculateLock(total: Decimal | string, inputs: SplitInput[]): Sp
 
   if (unlocked.length === 0) {
     if (!remaining.toDecimalPlaces(2).isZero()) {
-      throw new UserFacingError("No unlocked participants to distribute remainder");
+      throw new UserFacingError("noUnlockedForRemainder");
     }
     return lockedResults;
   }

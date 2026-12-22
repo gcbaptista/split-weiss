@@ -94,8 +94,6 @@ export function ExpenseForm({ onSuccess, expenseId, initialExpense }: ExpenseFor
     members,
     initialExpense,
     amount: watchAmount,
-    errorMessage: t("includeAtLeastOne"),
-    genericErrorMessage: t("splitError"),
   });
 
   async function onSubmit(data: CreateExpenseInput) {

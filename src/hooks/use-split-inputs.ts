@@ -3,8 +3,10 @@
  * produce.
  */
 import Decimal from "decimal.js";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { UserFacingError } from "@/lib/errors";
 import { calculateLock, calculatePercentage, type SplitResult } from "@/lib/splitting";
 import { evenPercentages, redistributePercentages } from "@/lib/splitting/percentage-inputs";
 import { sanitizeDecimalInput } from "@/lib/utils";
@@ -33,8 +35,6 @@ interface UseSplitInputsOptions {
   initialExpense?: ExpenseWithSplitsClient | undefined;
   /** The amount as typed. */
   amount: string;
-  errorMessage: string;
-  genericErrorMessage: string;
 }
 
 /**
@@ -64,13 +64,9 @@ function derivePercentages(expense?: ExpenseWithSplitsClient): Map<string, strin
  * The split rows of the expense form and the splits they give for `amount`. Typing an amount or
  * percentage locks that row; percentages of unlocked rows follow so the total stays 100.
  */
-export function useSplitInputs({
-  members,
-  initialExpense,
-  amount,
-  errorMessage,
-  genericErrorMessage,
-}: UseSplitInputsOptions) {
+export function useSplitInputs({ members, initialExpense, amount }: UseSplitInputsOptions) {
+  const t = useTranslations("expenses");
+  const tErrors = useTranslations("errors");
   const [splitMode, setSplitMode] = useState<SplitMode>(initialExpense?.splitMode ?? "LOCK");
   const [splitInputs, setSplitInputs] = useState<SplitInputState[]>(() => {
     const derivedPercentages = derivePercentages(initialExpense);
@@ -123,7 +119,6 @@ export function useSplitInputs({
     const total = parsePositiveAmount(amount);
     if (!total) return { splits: null, splitError: null };
     const included = splitInputs.filter((s) => s.isIncluded);
-    if (included.length === 0) return { splits: null, splitError: errorMessage };
     try {
       const splits =
         splitMode === "PERCENTAGE"
@@ -131,9 +126,10 @@ export function useSplitInputs({
           : calculateLock(total, included);
       return { splits, splitError: null };
     } catch (e) {
-      return { splits: null, splitError: e instanceof Error ? e.message : genericErrorMessage };
+      const splitError = e instanceof UserFacingError ? tErrors(e.key, e.values) : t("splitError");
+      return { splits: null, splitError };
     }
-  }, [amount, splitInputs, splitMode, errorMessage, genericErrorMessage]);
+  }, [amount, splitInputs, splitMode, t, tErrors]);
 
   return { splitMode, splitInputs, splits, splitError, ...actions };
 }

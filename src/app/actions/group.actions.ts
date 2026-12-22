@@ -6,12 +6,12 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
+import { actionError, caughtError, validationError } from "@/lib/action-errors";
 import { rateDatesFor } from "@/lib/currency/converter";
 import { fetchRatesMap } from "@/lib/currency/frankfurter";
 import { db } from "@/lib/db";
 import { registerDeviceAccess } from "@/lib/device-token";
 import { ensureDeviceToken } from "@/lib/device-token-server";
-import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId, unlockGroupAccess } from "@/lib/group-access";
 import { hashPassword } from "@/lib/password";
 import { rememberRecentGroup } from "@/lib/recent-groups";
@@ -38,7 +38,7 @@ async function trustCurrentDeviceForGroup(groupId: string, memberId?: string) {
 
 export async function createGroup(formData: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = createGroupSchema.safeParse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
   try {
     const { creatorName, password, emoji, name, currency } = parsed.data;
     const passwordHash = password ? await hashPassword(password) : null;
@@ -67,7 +67,7 @@ export async function createGroup(formData: unknown): Promise<ActionResult<{ id:
     revalidatePath("/groups");
     return { data: { id: group.id } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to create group", "createGroup") };
+    return caughtError(e, "createGroupFailed", "createGroup");
   }
 }
 
@@ -90,10 +90,10 @@ export async function updateGroup(
   formData: unknown
 ): Promise<ActionResult<{ id: string }>> {
   const parsed = updateGroupSchema.safeParse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
 
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   try {
@@ -141,13 +141,13 @@ export async function updateGroup(
     revalidatePath("/groups");
     return { data: { id: group.id } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to update group", "updateGroup") };
+    return caughtError(e, "updateGroupFailed", "updateGroup");
   }
 }
 
 export async function unlockGroup(formData: unknown): Promise<ActionResult<{ success: boolean }>> {
   const parsed = verifyGroupPasswordSchema.safeParse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
 
   const { groupId, password } = parsed.data;
 
@@ -155,24 +155,24 @@ export async function unlockGroup(formData: unknown): Promise<ActionResult<{ suc
     const result = await unlockGroupAccess(groupId, password);
 
     if (result === "not-found") {
-      return { error: "Couldn't find that group" };
+      return actionError("groupNotFound");
     }
 
     if (result === "no-password") {
-      return { error: "This group doesn't have a password" };
+      return actionError("groupHasNoPassword");
     }
 
     if (result === "wrong-password") {
-      return { error: "Wrong password" };
+      return actionError("wrongPassword");
     }
 
     if (result === "rate-limited") {
-      return { error: "Too many wrong attempts. Try again in a few minutes." };
+      return actionError("tooManyAttempts");
     }
 
     return { data: { success: true } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Couldn't check the password", "unlockGroup") };
+    return caughtError(e, "checkPasswordFailed", "unlockGroup");
   }
 }
 
@@ -187,10 +187,10 @@ export async function updateGroupPassword(
   formData: unknown
 ): Promise<ActionResult<{ success: boolean }>> {
   const parsed = updateGroupPasswordSchema.safeParse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
 
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   try {
@@ -224,8 +224,6 @@ export async function updateGroupPassword(
     revalidateGroupPages(groupId);
     return { data: { success: true } };
   } catch (e) {
-    return {
-      error: toActionErrorMessage(e, "Couldn't update the password", "updateGroupPassword"),
-    };
+    return caughtError(e, "updatePasswordFailed", "updateGroupPassword");
   }
 }

@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { locales } from "@/i18n/config";
+import { actionError } from "@/lib/action-errors";
 import type { ActionResult } from "@/types/api";
 
 const localeSchema = z.enum(locales);
@@ -12,7 +13,7 @@ const localeSchema = z.enum(locales);
 /** Stores the language. Writing the cookie re-renders the page in it. */
 export async function setLocale(locale: string): Promise<ActionResult> {
   const parsed = localeSchema.safeParse(locale);
-  if (!parsed.success) return { error: "Invalid locale" };
+  if (!parsed.success) return actionError("invalidInput");
   const cookieStore = await cookies();
   cookieStore.set("locale", parsed.data, {
     path: "/",

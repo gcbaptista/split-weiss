@@ -1,9 +1,9 @@
 /** @file Server actions for "who are you": pick, create or forget this device's group member. */
 "use server";
+import { actionError, caughtError, validationError } from "@/lib/action-errors";
 import { db } from "@/lib/db";
 import { cleanupDeviceAccessIfDue } from "@/lib/device-token";
 import { ensureDeviceToken, getDeviceTokenFromCookies } from "@/lib/device-token-server";
-import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup } from "@/lib/group-access";
 import { rememberRecentGroup } from "@/lib/recent-groups";
 import { revalidateGroupPages } from "@/lib/revalidate";
@@ -13,13 +13,13 @@ import type { ActionResult } from "@/types/api";
 
 export async function resetIdentity(groupId: string): Promise<ActionResult> {
   const parsed = idSchema.safeParse(groupId);
-  if (!parsed.success) return { error: "Couldn't find that group" };
+  if (!parsed.success) return actionError("groupNotFound");
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   const deviceToken = await getDeviceTokenFromCookies();
-  if (!deviceToken) return { error: "No device token found" };
+  if (!deviceToken) return actionError("deviceNotIdentified");
 
   try {
     await db.deviceAccess.update({
@@ -30,7 +30,7 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to reset identity", "resetIdentity") };
+    return caughtError(e, "resetIdentityFailed", "resetIdentity");
   }
 }
 
@@ -38,10 +38,10 @@ export async function resetIdentity(groupId: string): Promise<ActionResult> {
 // device must be refused. The picker runs as "needs-identity", which is allowed.
 export async function identifyAsMember(groupId: string, memberId: string): Promise<ActionResult> {
   const parsed = memberRefSchema.safeParse({ groupId, memberId });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
 
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   // Verify the member belongs to this group
@@ -49,7 +49,7 @@ export async function identifyAsMember(groupId: string, memberId: string): Promi
     where: { id: memberId, groupId },
     select: { id: true },
   });
-  if (!member) return { error: "Member not found in this group" };
+  if (!member) return actionError("memberNotFound");
 
   try {
     const deviceToken = await ensureDeviceToken();
@@ -66,24 +66,24 @@ export async function identifyAsMember(groupId: string, memberId: string): Promi
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Couldn't pick that person", "identifyAsMember") };
+    return caughtError(e, "identifyFailed", "identifyAsMember");
   }
 }
 
 export async function addAndIdentifyAsMember(groupId: string, name: string): Promise<ActionResult> {
   const parsed = addMemberSchema.safeParse({ groupId, name });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
   const trimmed = parsed.data.name;
 
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   const existing = await db.groupMember.findUnique({
     where: { groupId_name: { groupId, name: trimmed } },
     select: { id: true },
   });
-  if (existing) return { error: "Someone with that name is already in this group" };
+  if (existing) return actionError("nameTaken");
 
   try {
     const deviceToken = await ensureDeviceToken();
@@ -113,8 +113,6 @@ export async function addAndIdentifyAsMember(groupId: string, name: string): Pro
     revalidateGroupPages(groupId);
     return { data: undefined };
   } catch (e) {
-    return {
-      error: toActionErrorMessage(e, "Couldn't add you to the group", "addAndIdentifyAsMember"),
-    };
+    return caughtError(e, "joinFailed", "addAndIdentifyAsMember");
   }
 }

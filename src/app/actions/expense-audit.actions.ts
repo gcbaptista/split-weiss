@@ -4,11 +4,11 @@
  */
 "use server";
 
+import { actionError, caughtError, validationError } from "@/lib/action-errors";
 import { auditLogSelect, toAuditEntries } from "@/lib/audit/expense-history";
 import { restoreDeletedExpense, revertExpenseUpdate } from "@/lib/audit/revert";
 import { expenseSnapshotSchema } from "@/lib/audit/snapshot-schema";
 import { db } from "@/lib/db";
-import { toActionErrorMessage } from "@/lib/errors";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
 import { revalidateGroupPages } from "@/lib/revalidate";
 import { idSchema } from "@/lib/validations/common";
@@ -28,7 +28,7 @@ export async function getExpenseAuditLog(
   if (!firstLog) return { data: [] };
 
   if (!(await canAccessGroup(firstLog.groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   const logs = await db.expenseAuditLog.findMany({
@@ -44,10 +44,10 @@ export async function getMemberAuditLog(
   memberId: string
 ): Promise<ActionResult<ExpenseAuditLogEntry[]>> {
   const parsed = memberRefSchema.safeParse({ groupId, memberId });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
 
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   const logs = await db.expenseAuditLog.findMany({
@@ -60,22 +60,22 @@ export async function getMemberAuditLog(
 }
 
 export async function revertExpense(auditLogId: string): Promise<ActionResult<{ id: string }>> {
-  if (!idSchema.safeParse(auditLogId).success) return { error: "Audit entry not found" };
+  if (!idSchema.safeParse(auditLogId).success) return actionError("historyEntryNotFound");
   const logEntry = await db.expenseAuditLog.findUnique({
     where: { id: auditLogId },
     select: { groupId: true, originalExpenseId: true, expenseId: true, snapshot: true },
   });
-  if (!logEntry) return { error: "Audit entry not found" };
+  if (!logEntry) return actionError("historyEntryNotFound");
 
   if (!(await canAccessGroup(logEntry.groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   const parsedSnapshot = expenseSnapshotSchema.safeParse(logEntry.snapshot);
-  if (!parsedSnapshot.success) return { error: "This change can't be reverted" };
+  if (!parsedSnapshot.success) return actionError("changeNotRevertible");
   const snapshot = parsedSnapshot.data;
   if (snapshot.action !== "UPDATED" && snapshot.action !== "DELETED") {
-    return { error: "Can only revert updates or deletions" };
+    return actionError("revertUnsupportedAction");
   }
 
   try {
@@ -87,6 +87,6 @@ export async function revertExpense(auditLogId: string): Promise<ActionResult<{ 
     revalidateGroupPages(logEntry.groupId);
     return { data: { id } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to revert expense", "revertExpense") };
+    return caughtError(e, "revertExpenseFailed", "revertExpense");
   }
 }

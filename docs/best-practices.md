@@ -10,7 +10,7 @@ with what you'd do by default, follow this file.
 Every mutation is a server action, and every action does all of the following, in this order:
 
 1. **Validate** the input with a Zod schema from `src/lib/validations/` (`safeParse`, return the
-   first issue's message).
+   first issue with `validationError(parsed.error)`).
 2. **Authorize** with `canAccessGroup(groupId)`. Never rely on the layout or the page having checked
    it — actions are public POST endpoints. This includes the identity actions
    (`identifyAsMember`, `addAndIdentifyAsMember`): they create the `DeviceAccess` row that the
@@ -31,9 +31,10 @@ Every mutation is a server action, and every action does all of the following, i
    refreshed page, so **clients must not also call `router.refresh()`** (it renders the route twice).
 8. **Return `ActionResult<T>` with ids or small DTOs, never DB rows.** Rows can carry secrets
    (`passwordHash`) and Prisma `Decimal`s that reach the client typed wrongly.
-9. **Errors:** throw `UserFacingError` (`src/lib/errors.ts`) for messages meant for the user. In a
-   `catch`, return `toActionErrorMessage(e, fallback, context)` — never `e.message`, which can leak
-   database internals.
+9. **Errors:** every error text is a key in `errors` (`src/messages/*.json`), sent in the user's
+   language. Return `actionError(key)` (`src/lib/action-errors.ts`), or throw
+   `UserFacingError(key)` (`src/lib/errors.ts`) from `lib/`. In a `catch`, return
+   `caughtError(e, fallbackKey, context)` — never `e.message`, which can leak database internals.
 
 Also:
 
@@ -80,6 +81,8 @@ Also:
   (normalised to 2 decimals, half-up), `percentageSchema`, `dateStringSchema` (`YYYY-MM-DD`) and
   `currencySchema` (supported currencies only).
 - Don't use `parseFloat` for money. Use `decimal.js`.
+- Schema messages are error keys (`errorKey("amountInvalid")`), not text: `FormMessage` and
+  `validationError()` translate them, and show a generic message for issues without one.
 - Write invariants into the schema with `.refine` (unique split users, no self-settlement). The same
   schemas run on the client form (`zodResolver`) and in the action.
 
