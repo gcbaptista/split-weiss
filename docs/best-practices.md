@@ -111,7 +111,9 @@ Also:
 - Applying a schema change: review the SQL with
   `prisma migrate diff --from-schema <old> --to-schema prisma/schema.prisma --script`, run the
   read-only checks in `prisma/checks/` against the database (every query must return 0 rows),
-  then `pnpm prisma db push`.
+  then `pnpm prisma db push`. Apply it to the preview database first, then to production.
+- Vercel previews connect only to `PREVIEW_DATABASE_URL` and refuse to start without it
+  (`getDatabaseUrl()` in `src/lib/database-url.ts`). Never read `DATABASE_URL` directly in app code.
 - Member references are group-scoped at the database level: `Expense.payer` and
   `Settlement.fromUser`/`toUser` use composite foreign keys to `GroupMember(groupId, id)`.
   `ExpenseSplit` has no `groupId`, so its users are only checked in the actions.
