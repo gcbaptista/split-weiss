@@ -19,9 +19,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { errorKey } from "@/lib/validations/common";
 
 const passwordSchema = z.object({
-  password: z.string().min(1, "Password is required"),
+  password: z.string().min(1, errorKey("passwordRequired")),
 });
 
 type PasswordFormData = z.infer<typeof passwordSchema>;

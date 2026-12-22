@@ -279,3 +279,21 @@ describe("joining as a new member", () => {
     expect(log.actorId).toBe(bob.id);
   });
 });
+
+describe("error language", () => {
+  it("follows the locale cookie, for refusals, validation and split errors", async () => {
+    const { groupId, aliceId } = await groupAs("device-a", "Locked", "s3cret");
+    cookieJar.set("locale", "pt");
+
+    expect((await unlockGroup({ groupId, password: "wrong" })).error).toBe("Palavra-passe errada");
+    expect((await addMember({ groupId, name: " " })).error).toBe(
+      "O nome tem de ter entre 1 e 100 caracteres"
+    );
+    const badSplit = await createExpense({
+      ...expenseInput(groupId, aliceId, []),
+      splitMode: "PERCENTAGE",
+      splits: [{ userId: aliceId, percentage: "20" }],
+    });
+    expect(badSplit.error).toBe("As percentagens têm de somar 100 (neste momento somam 20)");
+  });
+});

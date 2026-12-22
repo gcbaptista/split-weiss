@@ -1,16 +1,19 @@
 /**
- * @file `UserFacingError` and the conversion of any error into a message safe for action results.
+ * @file Keys of the translated error texts (`errors` in `src/messages`) and `UserFacingError`, which
+ * carries one.
  */
-/** An error whose message is safe to show the user. Anything else is logged and replaced. */
+import type messages from "@/messages/en.json";
+
+export type ErrorKey = keyof (typeof messages)["errors"];
+export type ErrorValues = Record<string, string | number>;
+
+/** An error the user may see, as the key of its text. Anything else is logged and replaced. */
 export class UserFacingError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(
+    readonly key: ErrorKey,
+    readonly values: ErrorValues = {}
+  ) {
+    super(key);
     this.name = "UserFacingError";
   }
-}
-
-export function toActionErrorMessage(error: unknown, fallback: string, context: string): string {
-  if (error instanceof UserFacingError) return error.message;
-  console.error(`${context} failed`, error);
-  return fallback;
 }

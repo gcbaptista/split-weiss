@@ -7,6 +7,7 @@ import "server-only";
 import Decimal from "decimal.js";
 
 import { db } from "@/lib/db";
+import type { ErrorKey } from "@/lib/errors";
 import { areGroupMembers } from "@/lib/group-members";
 import { calculateLock, calculatePercentage } from "@/lib/splitting";
 import type { CreateExpenseInput } from "@/lib/validations/expense.schema";
@@ -50,10 +51,10 @@ type SplitCreate = {
 export async function prepareExpenseWrite(
   groupId: string,
   data: CreateExpenseInput
-): Promise<{ ok: false; error: string } | { ok: true; splitCreates: SplitCreate[] }> {
+): Promise<{ ok: false; error: ErrorKey } | { ok: true; splitCreates: SplitCreate[] }> {
   const { splits: splitInputs, splitMode, amount, payerId } = data;
   if (!(await areGroupMembers(groupId, [payerId, ...splitInputs.map((s) => s.userId)]))) {
-    return { ok: false, error: "Payer and split must be members of this group" };
+    return { ok: false, error: "expenseNotMembers" };
   }
   const total = new Decimal(amount);
   const mappedInputs = splitInputs.map((s) => ({ ...s, isLocked: s.isLocked ?? false }));

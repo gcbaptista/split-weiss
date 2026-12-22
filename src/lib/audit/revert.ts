@@ -49,7 +49,7 @@ export async function restoreDeletedExpense(
       ...state.splits.map((s) => s.userId),
     ]))
   ) {
-    throw new UserFacingError("Can't restore: someone in this expense is no longer in the group");
+    throw new UserFacingError("restoreMemberLeft");
   }
   const expense = await db.$transaction(async (tx) => {
     // Restoring links every audit entry to the new expense, so a linked
@@ -58,7 +58,7 @@ export async function restoreDeletedExpense(
       where: { originalExpenseId: logEntry.originalExpenseId, expenseId: { not: null } },
       select: { id: true },
     });
-    if (alreadyRestored) throw new UserFacingError("This expense was already restored");
+    if (alreadyRestored) throw new UserFacingError("alreadyRestored");
 
     const created = await tx.expense.create({
       data: {
@@ -110,7 +110,7 @@ export async function revertExpenseUpdate(
       payer: { select: memberSelect },
     },
   });
-  if (!existing) throw new UserFacingError("Expense no longer exists");
+  if (!existing) throw new UserFacingError("expenseGone");
 
   // Later edits can make an old delta inconsistent with the current row.
   const finalAmount = new Decimal(delta.amount?.from ?? existing.amount.toString());
@@ -119,13 +119,13 @@ export async function revertExpenseUpdate(
     : existing.splits.map((s) => ({ userId: s.userId, amount: s.amount.toString() }));
   const splitSum = finalSplits.reduce((sum, s) => sum.plus(s.amount), new Decimal(0));
   if (!splitSum.equals(finalAmount)) {
-    throw new UserFacingError("Can't revert this change because the expense was edited afterwards");
+    throw new UserFacingError("expenseEditedAfterwards");
   }
   const finalPayerId = delta.payerId?.from ?? existing.payerId;
   if (
     !(await areGroupMembers(logEntry.groupId, [finalPayerId, ...finalSplits.map((s) => s.userId)]))
   ) {
-    throw new UserFacingError("Can't revert: someone in this change is no longer in the group");
+    throw new UserFacingError("revertMemberLeft");
   }
 
   const expense = await db.$transaction(async (tx) => {

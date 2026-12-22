@@ -1,9 +1,9 @@
 /** @file Server actions that create, update and delete expenses, with their audit log entries. */
 "use server";
 
+import { actionError, caughtError, validationError } from "@/lib/action-errors";
 import { buildDelta, buildStateSnapshot } from "@/lib/audit/snapshot";
 import { db } from "@/lib/db";
-import { toActionErrorMessage } from "@/lib/errors";
 import { expenseFields, prepareExpenseWrite, resolveOriginalExpenseId } from "@/lib/expenses/write";
 import { canAccessGroup, getCurrentMemberId } from "@/lib/group-access";
 import { memberSelect } from "@/lib/prisma-selects";
@@ -17,11 +17,11 @@ type ExpenseRef = { id: string };
 
 export async function createExpense(formData: unknown): Promise<ActionResult<ExpenseRef>> {
   const parsed = createExpenseSchema.safeParse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
+  if (!parsed.success) return validationError(parsed.error);
   const { groupId } = parsed.data;
 
   if (!(await canAccessGroup(groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   try {
@@ -29,7 +29,7 @@ export async function createExpense(formData: unknown): Promise<ActionResult<Exp
       prepareExpenseWrite(groupId, parsed.data),
       getCurrentMemberId(groupId),
     ]);
-    if (!prepared.ok) return { error: prepared.error };
+    if (!prepared.ok) return actionError(prepared.error);
     const expense = await db.$transaction(async (tx) => {
       const created = await tx.expense.create({
         data: {
@@ -54,7 +54,7 @@ export async function createExpense(formData: unknown): Promise<ActionResult<Exp
     revalidateGroupPages(groupId);
     return { data: { id: expense.id } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to create expense", "createExpense") };
+    return caughtError(e, "createExpenseFailed", "createExpense");
   }
 }
 
@@ -63,8 +63,8 @@ export async function updateExpense(
   formData: unknown
 ): Promise<ActionResult<ExpenseRef>> {
   const parsed = createExpenseSchema.safeParse(formData);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Validation error" };
-  if (!idSchema.safeParse(expenseId).success) return { error: "Expense not found" };
+  if (!parsed.success) return validationError(parsed.error);
+  if (!idSchema.safeParse(expenseId).success) return actionError("expenseNotFound");
   const existing = await db.expense.findUnique({
     where: { id: expenseId },
     include: {
@@ -72,14 +72,14 @@ export async function updateExpense(
       payer: { select: memberSelect },
     },
   });
-  if (!existing) return { error: "Expense not found" };
+  if (!existing) return actionError("expenseNotFound");
 
   if (!(await canAccessGroup(existing.groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
   // Never move an expense between groups.
   if (parsed.data.groupId !== existing.groupId) {
-    return { error: "Expense not found" };
+    return actionError("expenseNotFound");
   }
 
   try {
@@ -88,7 +88,7 @@ export async function updateExpense(
       getCurrentMemberId(existing.groupId),
       resolveOriginalExpenseId(expenseId),
     ]);
-    if (!prepared.ok) return { error: prepared.error };
+    if (!prepared.ok) return actionError(prepared.error);
     const expense = await db.$transaction(async (tx) => {
       await tx.expenseSplit.deleteMany({ where: { expenseId } });
       const updated = await tx.expense.update({
@@ -120,22 +120,22 @@ export async function updateExpense(
     revalidateGroupPages(existing.groupId);
     return { data: { id: expense.id } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to update expense", "updateExpense") };
+    return caughtError(e, "updateExpenseFailed", "updateExpense");
   }
 }
 
 export async function deleteExpense(
   expenseId: string
 ): Promise<ActionResult<{ auditLogId: string }>> {
-  if (!idSchema.safeParse(expenseId).success) return { error: "Expense not found" };
+  if (!idSchema.safeParse(expenseId).success) return actionError("expenseNotFound");
   const expense = await db.expense.findUnique({
     where: { id: expenseId },
     select: { groupId: true, payerId: true },
   });
-  if (!expense) return { error: "Expense not found" };
+  if (!expense) return actionError("expenseNotFound");
 
   if (!(await canAccessGroup(expense.groupId))) {
-    return { error: "Can't access this group" };
+    return actionError("noGroupAccess");
   }
 
   try {
@@ -171,6 +171,6 @@ export async function deleteExpense(
     revalidateGroupPages(expense.groupId);
     return { data: { auditLogId } };
   } catch (e) {
-    return { error: toActionErrorMessage(e, "Failed to delete expense", "deleteExpense") };
+    return caughtError(e, "deleteExpenseFailed", "deleteExpense");
   }
 }

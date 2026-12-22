@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { positiveAmountSchema } from "./common";
 import { createExpenseSchema } from "./expense.schema";
+import { createGroupSchema } from "./group.schema";
 import { createSettlementSchema } from "./settlement.schema";
 
 const baseExpense = {
@@ -62,5 +63,31 @@ describe("createSettlementSchema", () => {
       date: "2026-11-30",
     });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("messages shown on form fields", () => {
+  it("are error keys, not Zod's English text", () => {
+    const expense = createExpenseSchema.safeParse({
+      ...baseExpense,
+      title: "",
+      amount: "",
+      date: "",
+    });
+    const group = createGroupSchema.safeParse({
+      creatorName: "",
+      name: "",
+      currency: "EUR",
+      password: "abc",
+    });
+
+    expect(expense.error?.issues.map((i) => i.message)).toEqual(
+      expect.arrayContaining(["titleLength", "amountInvalid", "dateInvalid"])
+    );
+    expect(group.error?.issues.map((i) => i.message)).toEqual([
+      "nameLength",
+      "nameLength",
+      "passwordTooShort",
+    ]);
   });
 });

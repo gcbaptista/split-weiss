@@ -60,7 +60,7 @@ All mutations go through server actions in `src/app/actions/`. Each action:
 3. Verifies every client-supplied member id belongs to the group (`areGroupMembers()`), and scopes lookups by `groupId`
 4. Writes only explicitly listed fields (never spread client input into Prisma `data`)
 5. Calls `revalidatePath()` (via `revalidateGroupPages`) — the action response then carries the refreshed page, so clients must not also call `router.refresh()`
-6. Returns `ActionResult<T>` — either `{ data }` or `{ error: string }`. Return ids, not DB rows (rows can carry secrets like `passwordHash` and Prisma `Decimal`s). Only `UserFacingError` messages reach the user; anything else goes through `toActionErrorMessage()`.
+6. Returns `ActionResult<T>` — either `{ data }` or `{ error: string }`. Return ids, not DB rows (rows can carry secrets like `passwordHash` and Prisma `Decimal`s). Error texts are keys in `errors` (`src/messages/*.json`), translated by `actionError()` / `caughtError()`; only a `UserFacingError`'s own key reaches the user, anything else becomes the fallback.
 
 Server-only reads used by Server Components live in the Data Access Layer (`src/lib/data/`, `import "server-only"`), not in `"use server"` files — exports there become public endpoints.
 

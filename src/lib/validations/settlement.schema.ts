@@ -1,7 +1,13 @@
 /** @file Zod schema for settlement input. */
 import { z } from "zod";
 
-import { currencySchema, dateStringSchema, idSchema, positiveAmountSchema } from "./common";
+import {
+  currencySchema,
+  dateStringSchema,
+  errorKey,
+  idSchema,
+  positiveAmountSchema,
+} from "./common";
 
 export const createSettlementSchema = z
   .object({
@@ -11,9 +17,9 @@ export const createSettlementSchema = z
     amount: positiveAmountSchema,
     currency: currencySchema,
     date: dateStringSchema,
-    note: z.string().trim().max(500).optional(),
+    note: z.string().trim().max(500, errorKey("noteTooLong")).optional(),
   })
   .refine((s) => s.fromUserId !== s.toUserId, {
-    message: "Can't settle with yourself",
+    message: errorKey("selfSettlement"),
     path: ["toUserId"],
   });

@@ -39,13 +39,13 @@ describe("calculatePercentage", () => {
         { userId: "a", percentage: "10" },
         { userId: "b", percentage: "10" },
       ])
-    ).toThrow(/add up to 100/);
+    ).toThrow("percentageSum");
   });
 
   it("rejects missing percentages", () => {
     expect(() =>
       calculatePercentage("100", [{ userId: "a" }, { userId: "b", percentage: "100" }])
-    ).toThrow(/filled in/);
+    ).toThrow("percentageMissing");
   });
 
   it("rejects out-of-range percentages and empty splits", () => {
@@ -86,13 +86,13 @@ describe("calculateLock", () => {
         { userId: "a", amount: "20", isLocked: true },
         { userId: "b", isLocked: false },
       ])
-    ).toThrow(/exceed/);
+    ).toThrow("lockedExceedTotal");
     expect(() =>
       calculateLock("10", [
         { userId: "a", amount: "-5", isLocked: true },
         { userId: "b", isLocked: false },
       ])
-    ).toThrow(/negative/);
+    ).toThrow("amountNegative");
     expect(() => calculateLock("10", [])).toThrow();
   });
 });
